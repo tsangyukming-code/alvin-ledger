@@ -11,6 +11,8 @@
     <meta name="apple-mobile-web-app-title" content="Alvin's 手帳">
     <meta name="mobile-web-app-capable" content="yes">
     <title>Alvin's 記帳手帳</title>
+    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=1">
+    <link rel="icon" type="image/png" sizes="180x180" href="apple-touch-icon.png?v=1">
     <script>
     (function () {
       try {
@@ -91,7 +93,7 @@
             -webkit-tap-highlight-color: transparent;
         }
 
-        /* 關鍵修復：用 100vh 解決 iOS black-translucent 底部 ~62px 空位 Bug */
+        /* 用 100vh 解決 iOS black-translucent 底部空位 Bug */
         html, body { 
             background-color: var(--bg-color); 
             color: var(--text-main); 
@@ -1643,4 +1645,103 @@
                             safeSetLocal('cache_' + targetYm, JSON.stringify(currentMonthRecords));
                             const startVal = document.getElementById('stats-start-date').value;
                             const endVal = document.getElementById('stats-end-date').value;
-                            if (startVal.substring(0, 7) === targetYm && end
+                            if (startVal.substring(0, 7) === targetYm && endVal.substring(0, 7) === targetYm) {
+                                statsRecords = [...currentMonthRecords];
+                                populateStatsPaymentFilter();
+                                updateDashboard();
+                            } else {
+                                updateHomeView();
+                                handleStatsDateRangeChange();
+                            }
+                        } else {
+                            safeRemoveLocal('cache_' + targetYm);
+                            loadMonthData(targetYm);
+                        }
+                    } else {
+                        showToast("刪除失敗：" + (result.message || ''), "error");
+                        if (wrapper) wrapper.style.opacity = '1';
+                        resetSwipe(frontEl);
+                    }
+                } catch (error) {
+                    showToast("網絡錯誤：" + (error.message || error), "error");
+                    if (wrapper) wrapper.style.opacity = '1';
+                    resetSwipe(frontEl);
+                }
+            });
+            resetSwipe(frontEl);
+        }
+
+        function showCategoryDetail(categoryName) {
+            const detailBox = document.getElementById('category-detail-box');
+            const detailTitle = document.getElementById('selected-cat-title');
+            const detailList = document.getElementById('category-detail-list');
+            detailTitle.innerText = '「' + categoryName + '」類別明細 (按支付日期排列)';
+            detailList.innerHTML = '';
+
+            const matched = getFilteredStatsExpenseRecords().filter(r => (r.category || '其他') === categoryName);
+
+            if (matched.length === 0) {
+                detailList.innerHTML = '<p class="hint-text" style="text-align:center; padding: 10px; font-size:15px;">沒有找到相關記錄</p>';
+            } else {
+                matched.sort((a, b) => {
+                    const timeA = new Date(String(a.date).replace(new RegExp('/', 'g'), '-')).getTime() || 0;
+                    const timeB = new Date(String(b.date).replace(new RegExp('/', 'g'), '-')).getTime() || 0;
+                    if (timeB !== timeA) return timeB - timeA;
+                    return (b.rowIndex || 0) - (a.rowIndex || 0);
+                });
+
+                let currentDateGroup = '';
+
+                matched.forEach(r => {
+                    const formattedDate = formatDateWithWeekday(r.date);
+
+                    if (formattedDate !== currentDateGroup) {
+                        currentDateGroup = formattedDate;
+                        const dateHeader = document.createElement('li');
+                        dateHeader.style.padding = "12px 4px 4px";
+                        dateHeader.style.fontSize = "13px";
+                        dateHeader.style.fontWeight = "700";
+                        dateHeader.style.color = "var(--text-light)";
+                        dateHeader.innerText = formattedDate;
+                        detailList.appendChild(dateHeader);
+                    }
+
+                    const li = document.createElement('li');
+                    li.className = 'record-item';
+                    li.style.padding = '12px 0';
+                    li.style.borderBottom = '1px solid var(--accent-color)';
+
+                    const paymentBadgeHtml = r.paymentMethod
+                        ? `<span class="payment-badge">${r.paymentMethod}</span>`
+                        : '';
+
+                    const remarkHtml = r.remark 
+                        ? `<span class="record-date" style="color: var(--text-light); margin-top:4px; font-size:14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; width: 100%;">${r.remark}</span>` 
+                        : '';
+
+                    li.innerHTML = `
+                        <div class="record-info" style="flex: 1 1 0%; min-width: 0; overflow: hidden; padding-right: 8px;">
+                            <div class="record-cat-row">
+                                <span class="record-cat" style="font-size:15px;">${r.category || '未分類'}</span>
+                                ${paymentBadgeHtml}
+                            </div>
+                            ${remarkHtml}
+                        </div>
+                        <div class="record-right" style="flex-shrink: 0; white-space: nowrap;">
+                            <div class="record-amt expense-text" style="font-size:18px; white-space: nowrap;">-$${r.amount}</div>
+                        </div>
+                    `;
+                    detailList.appendChild(li);
+                });
+                if(detailList.lastChild) detailList.lastChild.style.borderBottom = 'none';
+            }
+            detailBox.classList.add('active');
+            detailBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function closeCategoryDetail() { 
+            document.getElementById('category-detail-box').classList.remove('active'); 
+        }
+    </script>
+</body>
+</html>
