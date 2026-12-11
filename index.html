@@ -1,133 +1,1646 @@
 <!DOCTYPE html>
 <html lang="zh-HK">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Alvin's 手帳">
-  <meta name="theme-color" content="#F4F5F9" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#12141C" media="(prefers-color-scheme: dark)">
-  <title>Alvin's 記帳手帳</title>
-  <style>
-    :root {
-      --bg: #F4F5F9;
-      --title: #1976D2;
-      --sub: #8D8E9F;
-      --ring: rgba(25, 118, 210, 0.2);
-      --ring-top: #1976D2;
-    }
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --bg: #12141C;
-        --title: #29B6F6;
-        --sub: #8D8E9F;
-        --ring: rgba(41, 182, 246, 0.2);
-        --ring-top: #29B6F6;
-      }
-    }
-    html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background-color: var(--bg);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    }
-    #frame-wrap {
-      position: fixed;
-      top: env(safe-area-inset-top, 0px);
-      left: 0;
-      right: 0;
-      bottom: 0;
-      background-color: var(--bg);
-    }
-    iframe {
-      width: 100%;
-      height: 100%;
-      border: 0;
-      display: block;
-      background: var(--bg);
-    }
-    #splash-loader {
-      position: fixed;
-      inset: 0;
-      background: var(--bg);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 14px;
-      z-index: 9999;
-      transition: opacity 0.25s ease;
-    }
-    #splash-loader.hide {
-      opacity: 0;
-      pointer-events: none;
-    }
-    .splash-title {
-      font-size: 26px;
-      font-weight: 700;
-      color: var(--title);
-      letter-spacing: 0.5px;
-    }
-    .splash-spinner {
-      width: 28px;
-      height: 28px;
-      border: 3px solid var(--ring);
-      border-top-color: var(--ring-top);
-      border-radius: 50%;
-      animation: spin 0.8s linear infinite;
-    }
-    .splash-sub {
-      font-size: 13px;
-      color: var(--sub);
-    }
-    @keyframes spin {
-      to { transform: rotate(360deg); }
-    }
-  </style>
+    <meta charset="UTF-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta id="theme-color-meta" name="theme-color" content="#12141C">
+    <meta name="color-scheme" content="light dark">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Alvin's 手帳">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>Alvin's 記帳手帳</title>
+    <script>
+    (function () {
+      try {
+        try { localStorage.removeItem('theme'); } catch (e) {}
+        var isDark = false;
+        try {
+          isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        } catch (e2) { isDark = false; }
+        var t = isDark ? 'dark' : 'light';
+        var bg = isDark ? '#12141C' : '#F4F5F9';
+        document.documentElement.setAttribute('data-theme', t);
+        document.documentElement.style.backgroundColor = bg;
+        document.documentElement.style.colorScheme = t;
+        var meta = document.getElementById('theme-color-meta') || document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', bg);
+      } catch (err) {}
+    })();
+    </script>
+    <script defer src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+
+    <style>
+        :root {
+            color-scheme: light dark;
+            --bg-color: #F4F5F9; 
+            --card-bg: #FFFFFF; 
+            --text-main: #2D2E49; 
+            --text-light: #8D8E9F;
+            --primary-color: #90CAF9; 
+            --primary-light: #EAF4FC;
+            --income-color: #27C78E; 
+            --expense-color: #FF5B6E; 
+            --accent-color: #E6E8F0;
+            --shadow-soft: 0 12px 32px rgba(144, 202, 249, 0.15); 
+            --nav-bg: rgba(255, 255, 255, 0.98);
+            --nav-border: rgba(0, 0, 0, 0.04);
+            --overlay-bg: rgba(45, 46, 73, 0.4);
+            --kb-key-bg: #FFFFFF;
+
+            --summary-bg-start: #1976D2;
+            --summary-bg-end: #42A5F5;
+            --summary-text-main: #FFFFFF;
+            --summary-text-sub: rgba(255, 255, 255, 0.9);
+
+            --radius-lg: 24px; 
+            --radius-md: 14px;
+        }
+
+        [data-theme="dark"] {
+            --bg-color: #12141C; 
+            --card-bg: #1E202B; 
+            --text-main: #E4E5EE; 
+            --text-light: #8D8E9F;
+            --primary-color: #29B6F6; 
+            --primary-light: #26334A;
+            --income-color: #27C78E; 
+            --expense-color: #FF5B6E; 
+            --accent-color: #2D3042;
+            --shadow-soft: 0 12px 32px rgba(0, 0, 0, 0.4); 
+
+            --nav-bg: rgba(45, 48, 66, 0.98);
+            --nav-border: rgba(255, 255, 255, 0.08);
+
+            --overlay-bg: rgba(0, 0, 0, 0.7);
+            --kb-key-bg: #2D3042;
+
+            --summary-bg-start: #1E202B;
+            --summary-bg-end: #26334A;
+            --summary-text-main: #29B6F6;
+            --summary-text-sub: #8D8E9F;
+        }
+
+        * { 
+            box-sizing: border-box; 
+            margin: 0; 
+            padding: 0; 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; 
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* 關鍵修復：用 100vh 解決 iOS black-translucent 底部 ~62px 空位 Bug */
+        html, body { 
+            background-color: var(--bg-color); 
+            color: var(--text-main); 
+            color-scheme: light dark;
+            -webkit-font-smoothing: antialiased; 
+            transition: background-color 0.3s ease; 
+            width: 100%;
+            height: 100vh;
+            overflow: hidden;
+            margin: 0;
+            overscroll-behavior: none;
+        }
+        html[data-theme="dark"],
+        html[data-theme="dark"] body {
+            background-color: #12141C;
+        }
+
+        #app-container {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            height: 100vh;
+            padding-top: env(safe-area-inset-top, 0px);
+            background-color: var(--bg-color);
+            overflow: hidden;
+        }
+
+        header {
+            flex-shrink: 0;
+            width: 100%;
+            padding: 8px 20px 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .app-title { font-size: 24px; font-weight: 700; color: var(--primary-color); letter-spacing: 0.5px; }
+        .header-controls { display: flex; align-items: center; gap: 10px; }
+        .theme-btn { background: var(--card-bg); border: 1px solid var(--accent-color); color: var(--primary-color); width: 38px; height: 38px; border-radius: var(--radius-md); display: flex; justify-content: center; align-items: center; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.03); transition: 0.3s; }
+        .theme-btn:active { transform: scale(0.95); }
+        .month-filter { padding: 8px 12px; border: 1px solid var(--accent-color); border-radius: var(--radius-md); background: var(--card-bg); color: var(--primary-color); font-weight: 700; font-size: 15px; outline: none; box-shadow: 0 4px 12px rgba(0,0,0,0.03); transition: 0.3s; }
+
+        #main-content {
+            flex: 1 1 auto;
+            width: 100%;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            padding: 0 20px 28px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .page-view { display: none; animation: fadeIn 0.2s ease; }
+        .page-view.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+
+        .summary-card, .card, .form-card { background: var(--card-bg); border-radius: var(--radius-lg); padding: 24px; box-shadow: var(--shadow-soft); margin-bottom: 24px; transition: 0.3s; }
+        .summary-card { background: linear-gradient(135deg, var(--summary-bg-start), var(--summary-bg-end)); border: 1px solid var(--accent-color); }
+        .summary-item { display: flex; flex-direction: column; align-items: center; margin-bottom: 20px; }
+        .summary-item .label { font-size: 16px; color: var(--summary-text-sub); margin-bottom: 4px; font-weight: 600;}
+        .summary-item .amount { font-size: 42px; font-weight: 700; color: var(--summary-text-main); }
+        .summary-row { display: flex; justify-content: space-between; border-top: 1px solid rgba(141, 142, 159, 0.2); padding-top: 16px; }
+        .summary-sub { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 600; color: var(--summary-text-main); }
+
+        .section-title, .page-title { font-size: 20px; margin-bottom: 16px; font-weight: 700; color: var(--text-main); }
+
+        /* 新增/編輯記錄頁：靠下貼近 + 掣，一屏顯示唔使捲動 */
+        #view-record.active {
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            min-height: 100%;
+        }
+        #view-record .page-title { font-size: 18px; margin-bottom: 10px; }
+        #view-record .form-card { padding: 18px 18px 20px; margin-bottom: 6px; border-radius: 22px; }
+        #view-record .type-toggle { gap: 10px; margin-bottom: 14px; }
+        #view-record .type-toggle button { padding: 12px; font-size: 16px; }
+        #view-record .form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        #view-record .input-group { margin-bottom: 12px; min-width: 0; }
+        #view-record .input-group label { font-size: 13px; margin-bottom: 5px; color: var(--text-light); }
+        #view-record .input-group input,
+        #view-record .input-group select { padding: 12px 13px; font-size: 16px; min-width: 0; max-width: 100%; border-radius: 12px; }
+        #view-record #record-amount { font-size: 24px; padding: 12px 14px; }
+        #view-record .primary-btn { padding: 15px; font-size: 17px; margin-top: 8px; }
+        #view-record .cancel-btn { padding: 12px; font-size: 15px; margin-top: 8px; }
+
+        /* 統計篩選面板樣式 */
+        .stats-filter-card {
+            background: var(--card-bg);
+            border-radius: var(--radius-lg);
+            padding: 18px 20px;
+            box-shadow: var(--shadow-soft);
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        .stats-filter-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .filter-item { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+        .filter-item label { font-size: 13px; font-weight: 600; color: var(--text-light); }
+        .payer-filter, .stats-date-input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--accent-color);
+            border-radius: var(--radius-md);
+            background: var(--bg-color);
+            color: var(--text-main);
+            font-weight: 600;
+            font-size: 14px;
+            outline: none;
+            transition: 0.2s;
+        }
+        .payer-filter:focus, .stats-date-input:focus { border-color: var(--primary-color); background: var(--card-bg); }
+        .stats-total-banner {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-top: 12px;
+            border-top: 1px solid var(--accent-color);
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+        .stats-total-banner span.amt { font-size: 20px; color: var(--expense-color); }
+
+        .type-toggle { display: flex; gap: 12px; margin-bottom: 20px; }
+        .type-toggle button { flex: 1; padding: 14px; border-radius: var(--radius-md); border: 2px solid transparent; background: var(--bg-color); color: var(--text-light); font-weight: 600; font-size: 16px; transition: 0.2s; cursor: pointer; }
+        .type-toggle button.active { background: var(--primary-light); color: var(--primary-color); border-color: var(--primary-color); }
+        .input-group { margin-bottom: 20px; }
+        .input-group label { display: block; font-size: 15px; font-weight: 600; color: var(--text-main); margin-bottom: 8px; }
+        .input-group input, .input-group select { width: 100%; padding: 16px; border: 1px solid var(--accent-color); border-radius: var(--radius-md); background: var(--bg-color); font-size: 18px; color: var(--text-main); outline: none; transition: 0.2s; font-weight: 500; }
+        .input-group input:focus, .input-group select:focus { border-color: var(--primary-color); background: var(--card-bg); }
+
+        input[type="date"] { appearance: none; -webkit-appearance: none; }
+        .hint-text { font-size: 14px; color: var(--text-light); margin-top: 8px; }
+        .primary-btn { width: 100%; padding: 18px; background: var(--primary-color); color: #FFFFFF; border: none; border-radius: var(--radius-md); font-size: 18px; font-weight: 700; margin-top: 10px; cursor: pointer; box-shadow: 0 8px 20px rgba(144, 202, 249, 0.4); transition: 0.2s; }
+        .primary-btn:active { transform: translateY(2px); }
+        .cancel-btn { width: 100%; padding: 16px; background: var(--bg-color); color: var(--text-main); border: none; border-radius: var(--radius-md); font-size: 16px; font-weight: 600; margin-top: 12px; display: none; cursor: pointer; }
+
+        /* 底部導覽列：貼實螢幕最底邊，零黑邊空位 */
+        .bottom-nav {
+            flex-shrink: 0;
+            position: relative;
+            width: 100%;
+            height: calc(64px + env(safe-area-inset-bottom, 0px));
+            background: var(--nav-bg);
+            border-top: 1px solid var(--nav-border);
+            backdrop-filter: blur(10px);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            box-shadow: 0 -4px 24px rgba(0,0,0,0.04);
+            border-top-left-radius: 28px;
+            border-top-right-radius: 28px;
+            z-index: 1000;
+            padding-bottom: env(safe-area-inset-bottom, 0px);
+            transition: background 0.3s ease, border-color 0.3s ease;
+        }
+        .nav-item { background: none; border: none; display: flex; flex-direction: column; align-items: center; color: var(--text-light); gap: 5px; cursor: pointer; transition: 0.2s; }
+        .nav-item span { font-size: 12px; font-weight: 600; }
+        .nav-item.active { color: var(--primary-color); }
+        .add-circle { background: var(--primary-color); color: #fff; width: 56px; height: 56px; border-radius: 28px; display: flex; justify-content: center; align-items: center; transform: translateY(-16px); box-shadow: 0 8px 20px rgba(144, 202, 249, 0.45); border: 4px solid var(--card-bg); transition: border-color 0.3s ease; }
+
+        .chart-container { position: relative; width: 100%; max-width: 500px; margin: 0 auto; }
+
+        .category-summary-list { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
+        .cat-summary-item { display: flex; justify-content: space-between; align-items: center; font-size: 16px; padding: 14px; border-radius: 12px; cursor: pointer; transition: background 0.2s; background: var(--bg-color); font-weight: 600; }
+        .cat-summary-item:hover { background: var(--accent-color); }
+        .cat-info { display: flex; align-items: center; gap: 10px; }
+        .cat-dot { width: 14px; height: 14px; border-radius: 50%; }
+        .category-detail-box { margin-top: 16px; padding: 16px; background: var(--bg-color); border-radius: 16px; display: none; }
+        .category-detail-box.active { display: block; }
+        .cat-detail-header { font-weight: 700; font-size: 15px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; color: var(--primary-color); }
+        .close-detail-btn { background: var(--card-bg); border: 1px solid var(--accent-color); color: var(--text-main); font-size: 14px; cursor: pointer; padding: 6px 12px; border-radius: 20px; font-weight: 600; }
+        .record-list { list-style: none; margin-top: 12px; }
+
+        .swipe-wrapper { position: relative; overflow: hidden; background-color: transparent; border-radius: 16px; margin-bottom: 12px; touch-action: pan-y; }
+        .swipe-behind { position: absolute; top: 0; bottom: 0; right: 0; left: 0; display: flex; justify-content: flex-end; align-items: center; padding-right: 24px; color: #ffffff; font-weight: 600; font-size: 15px; cursor: pointer; z-index: 1; gap: 6px; background-color: var(--expense-color); border-radius: 16px; }
+        .swipe-front { position: relative; background: var(--card-bg); z-index: 2; transition: transform 0.25s cubic-bezier(0.25, 0.8, 0.25, 1); width: 100%; will-change: transform; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.02); }
+        .swipe-front.snapping { transition: transform 0.28s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+
+        .record-item { display: flex; justify-content: space-between; align-items: center; padding: 16px; overflow: hidden; }
+        .record-info { display: flex; flex-direction: column; flex: 1 1 0%; min-width: 0; padding-right: 12px; overflow: hidden; }
+        .record-cat-row { display: flex; align-items: center; gap: 8px; overflow: hidden; width: 100%; }
+        .record-cat { font-size: 16px; font-weight: 700; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .payment-badge { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 8px; background: var(--primary-light); color: var(--primary-color); white-space: nowrap; flex-shrink: 0; }
+        .record-date { font-size: 14px; font-weight: 500; color: var(--text-light); margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; width: 100%; }
+
+        .record-right { display: flex; align-items: center; gap: 12px; flex-shrink: 0; white-space: nowrap; }
+        .record-amt { font-size: 20px; font-weight: 700; white-space: nowrap; flex-shrink: 0; }
+
+        .income-text { color: var(--income-color); }
+        .expense-text { color: var(--text-main); }
+        .edit-btn { background: var(--bg-color); border: none; padding: 8px 14px; border-radius: 10px; font-size: 14px; font-weight: 700; color: var(--primary-color); cursor: pointer; z-index: 3; }
+
+        .custom-kb-overlay { display: none; position: fixed; inset: 0; width: 100%; height: 100vh; background: var(--overlay-bg); z-index: 2000; flex-direction: column; justify-content: flex-end; }
+        .custom-kb-overlay.active { display: flex; animation: bgFadeIn 0.2s ease-out; }
+        .kb-container { background: var(--bg-color); border-top-left-radius: 28px; border-top-right-radius: 28px; padding: 24px 20px; padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -8px 32px rgba(0,0,0,0.1); animation: slideUpKb 0.3s cubic-bezier(0.16, 1, 0.3, 1); max-width: 800px; margin: 0 auto; width: 100%; transition: 0.3s ease; }
+
+        .kb-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; background: var(--card-bg); border-radius: 20px; padding: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.02); transition: 0.3s; }
+        .kb-display-area { flex: 1; font-size: 36px; font-weight: 700; text-align: right; color: var(--primary-color); overflow: hidden; white-space: nowrap; padding-right: 16px; }
+        .kb-del-btn { background: var(--bg-color); border: none; width: 48px; height: 48px; border-radius: 14px; color: var(--text-main); cursor: pointer; display: flex; justify-content: center; align-items: center; transition: 0.3s; }
+        .kb-del-btn:active { background: var(--accent-color); }
+
+        .kb-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+        .kb-key { background: var(--kb-key-bg); border: none; padding: 16px 0; font-size: 28px; font-weight: 600; color: var(--text-main); cursor: pointer; user-select: none; border-radius: 16px; transition: 0.1s; box-shadow: 0 2px 6px rgba(0,0,0,0.03); display: flex; justify-content: center; align-items: center; }
+        .kb-key:active { transform: scale(0.95); background: var(--bg-color); }
+        .kb-key.operator { color: var(--primary-color); background: var(--primary-light); font-size: 32px; }
+
+        .kb-actions { display: flex; gap: 12px; }
+        .kb-close-btn { flex: 1; padding: 18px; background: var(--card-bg); color: var(--text-main); border: 1px solid var(--accent-color); border-radius: var(--radius-md); font-size: 18px; font-weight: 700; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.03); transition: 0.3s; }
+        .kb-confirm-btn { flex: 2; padding: 18px; background: var(--primary-color); color: #FFFFFF; border: none; border-radius: var(--radius-md); font-size: 18px; font-weight: 700; cursor: pointer; box-shadow: 0 8px 20px rgba(144, 202, 249, 0.4); }
+
+        .toast-container {
+            position: fixed;
+            top: calc(16px + env(safe-area-inset-top, 0px));
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            pointer-events: none;
+            width: 90%;
+            max-width: 420px;
+        }
+        .toast-msg {
+            background: var(--card-bg);
+            color: var(--text-main);
+            border: 1px solid var(--accent-color);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.12);
+            padding: 14px 20px;
+            border-radius: var(--radius-md);
+            font-size: 15px;
+            font-weight: 600;
+            text-align: center;
+            pointer-events: auto;
+            animation: toastIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+        .toast-msg.toast-error { border-left: 5px solid var(--expense-color); color: var(--expense-color); }
+        .toast-msg.toast-success { border-left: 5px solid var(--income-color); color: var(--income-color); }
+        @keyframes toastIn {
+            from { opacity: 0; transform: translateY(-12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100vh;
+            background: var(--overlay-bg);
+            z-index: 3000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .modal-card {
+            background: var(--card-bg);
+            border-radius: var(--radius-lg);
+            padding: 24px;
+            max-width: 380px;
+            width: 100%;
+            box-shadow: 0 16px 40px rgba(0,0,0,0.25);
+            text-align: center;
+            animation: modalPop 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        @keyframes modalPop {
+            from { opacity: 0; transform: scale(0.92); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .modal-title { font-size: 19px; font-weight: 700; color: var(--text-main); margin-bottom: 12px; }
+        .modal-desc { font-size: 15px; color: var(--text-light); line-height: 1.5; margin-bottom: 20px; white-space: pre-line; }
+        .modal-actions { display: flex; gap: 12px; }
+        .modal-btn { flex: 1; padding: 14px; border-radius: var(--radius-md); font-size: 16px; font-weight: 700; border: none; cursor: pointer; transition: 0.2s; }
+        .modal-btn.cancel { background: var(--bg-color); color: var(--text-main); }
+        .modal-btn.confirm { background: var(--expense-color); color: #FFFFFF; }
+
+        @keyframes slideUpKb { from { transform: translateY(100%); } to { transform: translateY(0); } }
+        @keyframes bgFadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        @media (min-width: 768px) {
+            body { background-color: #E6E8F0 !important; display: flex; align-items: center; justify-content: center; }
+            [data-theme="dark"] body { background-color: #0A0A0F !important; }
+            #app-container { max-width: 750px; height: calc(100vh - 60px); border-radius: 32px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.1); border: 8px solid var(--card-bg); position: relative; }
+            #view-record.active { min-height: auto; justify-content: flex-start; }
+            .custom-kb-overlay { position: absolute; height: 100%; border-radius: 24px; overflow: hidden; }
+        }
+    </style>
 </head>
 <body>
-  <div id="splash-loader">
-    <div class="splash-title">Alvin's 手帳</div>
-    <div class="splash-spinner"></div>
-    <div class="splash-sub">正在載入帳本...</div>
-  </div>
+    <div id="app-container">
+        <header>
+            <h1 class="app-title">Alvin's 手帳</h1>
+            <div class="header-controls">
+                <button id="theme-toggle" class="theme-btn" aria-label="切換深淺模式"></button>
+                <input type="month" id="month-filter" class="month-filter" aria-label="選擇月份">
+            </div>
+        </header>
+        <main id="main-content">
 
-  <div id="frame-wrap">
-    <iframe id="app-frame" src="https://script.google.com/macros/s/AKfycbzo6WPJjMcrjRZCFP1-eojvvyHtBMD-CDXdlcVhgawlOrNTd6AcJ-h3XSFHv_D_6zmj/exec" allow="clipboard-write"></iframe>
-  </div>
+            <section id="view-home" class="page-view active">
+                <div class="summary-card">
+                    <div class="summary-item"><span class="label">結餘 (HKD)</span><span class="amount" id="home-balance">$0</span></div>
+                    <div class="summary-row">
+                        <div class="summary-sub"><i data-lucide="arrow-down-circle" style="color: #27C78E;"></i> 收入 <span id="home-income">$0</span></div>
+                        <div class="summary-sub"><i data-lucide="arrow-up-circle" style="color: #FF5B6E;"></i> 支出 <span id="home-expense">$0</span></div>
+                    </div>
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 12px;">
+                    <h3 class="section-title" style="margin-bottom:0; display:flex; align-items:center; gap:6px;">
+                        最近記錄
+                        <span id="sync-status" style="font-size:11px; font-weight:600; color:var(--primary-color); display:none;">同步中...</span>
+                    </h3>
+                    <select id="recent-payer-filter" class="payer-filter" style="width: auto; padding: 6px 12px; font-size: 14px;" aria-label="選擇最近記錄付款人">
+                        <option value="all" selected>所有人</option>
+                        <option value="Alvin">Alvin</option>
+                        <option value="Gloria">Gloria</option>
+                    </select>
+                </div>
+                <ul class="record-list" id="recent-records">
+                    <p class="hint-text" style="text-align:center; font-size: 16px;">載入中...</p>
+                </ul>
+            </section>
 
-  <script>
-    (function () {
-      var frame = document.getElementById('app-frame');
-      var splash = document.getElementById('splash-loader');
-      function hideSplash() {
-        if (!splash) return;
-        splash.classList.add('hide');
-        setTimeout(function () {
-          if (splash && splash.parentNode) splash.parentNode.removeChild(splash);
-        }, 280);
-      }
-      frame.addEventListener('load', hideSplash);
-      setTimeout(hideSplash, 5000);
+            <section id="view-record" class="page-view">
+                <h2 class="page-title" id="form-title">新增記錄</h2>
+                <div class="form-card">
+                    <input type="hidden" id="edit-sheet-name">
+                    <input type="hidden" id="edit-row-index">
+                    <div class="type-toggle">
+                        <button class="active" id="btn-expense" type="button">支出</button>
+                        <button id="btn-income" type="button">收入</button>
+                    </div>
+                    <div class="input-group">
+                        <label for="record-amount">金額 (點擊輸入)</label>
+                        <input type="text" id="record-amount" readonly placeholder="0.00" style="cursor: pointer; background-color: var(--card-bg); font-weight: 700; color: var(--primary-color);">
+                    </div>
+                    <div class="form-grid-2">
+                        <div class="input-group">
+                            <label for="record-payer">支付者</label>
+                            <select id="record-payer">
+                                <option value="Alvin">Alvin</option>
+                                <option value="Gloria">Gloria</option>
+                            </select>
+                        </div>
+                        <div class="input-group">
+                            <label for="record-date">日期</label>
+                            <input type="date" id="record-date">
+                        </div>
+                    </div>
+                    <div class="form-grid-2">
+                        <div class="input-group">
+                            <label for="record-category">類別</label>
+                            <select id="record-category"></select>
+                            <input type="text" id="custom-category-input" placeholder="請輸入自訂類別" style="display: none; margin-top: 6px;">
+                        </div>
+                        <div class="input-group">
+                            <label for="record-payment-method">支付方式</label>
+                            <select id="record-payment-method"></select>
+                            <input type="text" id="custom-payment-input" placeholder="請輸入自訂支付方式" style="display: none; margin-top: 6px;">
+                        </div>
+                    </div>
+                    <div class="input-group">
+                        <label for="record-remark">備註 (Remark)</label>
+                        <input type="text" id="record-remark" placeholder="例如：同同事食晏 (選填)">
+                    </div>
+                    <button id="save-record-btn" class="primary-btn" type="button">儲存記錄</button>
+                    <button id="cancel-edit-btn" class="cancel-btn" type="button">取消編輯</button>
+                </div>
+            </section>
 
-      window.addEventListener('message', function (e) {
-        if (e.data && e.data.type === 'THEME_CHANGE') {
-          var isDark = e.data.theme === 'dark';
-          var bg = isDark ? '#12141C' : '#F4F5F9';
-          document.documentElement.style.backgroundColor = bg;
-          document.body.style.backgroundColor = bg;
-          var wrap = document.getElementById('frame-wrap');
-          if (wrap) wrap.style.backgroundColor = bg;
-          document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) {
-            m.setAttribute('content', bg);
-          });
+            <section id="view-charts" class="page-view">
+                <h2 class="page-title">統計圖表</h2>
+                
+                <div class="stats-filter-card">
+                    <div class="stats-filter-grid">
+                        <div class="filter-item">
+                            <label for="stats-start-date">開始日期</label>
+                            <input type="date" id="stats-start-date" class="stats-date-input">
+                        </div>
+                        <div class="filter-item">
+                            <label for="stats-end-date">結束日期</label>
+                            <input type="date" id="stats-end-date" class="stats-date-input">
+                        </div>
+                    </div>
+                    <div class="stats-filter-grid">
+                        <div class="filter-item">
+                            <label for="payer-filter">支付者</label>
+                            <select id="payer-filter" class="payer-filter" aria-label="選擇統計圖表付款人">
+                                <option value="all" selected>所有人</option>
+                                <option value="Alvin">Alvin</option>
+                                <option value="Gloria">Gloria</option>
+                            </select>
+                        </div>
+                        <div class="filter-item">
+                            <label for="stats-payment-filter">支付方式</label>
+                            <select id="stats-payment-filter" class="payer-filter" aria-label="選擇統計圖表支付方式">
+                                <option value="all" selected>全部</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="stats-total-banner">
+                        <span>篩選期間總支出</span>
+                        <span class="amt" id="stats-filtered-total">$0.00</span>
+                    </div>
+                </div>
+
+                <div class="card chart-container">
+                    <canvas id="barChart"></canvas>
+                </div>
+                <div class="card">
+                    <h3 class="section-title" style="margin-bottom: 8px;">各類別支出明細 (點擊檢視明細)</h3>
+                    <div id="category-summary-container" class="category-summary-list"></div>
+
+                    <div id="category-detail-box" class="category-detail-box">
+                        <div class="cat-detail-header">
+                            <span id="selected-cat-title">類別明細</span>
+                            <button class="close-detail-btn" id="close-detail-btn" type="button">關閉 ✕</button>
+                        </div>
+                        <ul class="record-list" id="category-detail-list" style="margin-top:0;"></ul>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <nav class="bottom-nav">
+            <button class="nav-item active" data-target="view-home" type="button"><i data-lucide="home"></i><span>主頁</span></button>
+            <button class="nav-item add-btn" data-target="view-record" type="button"><div class="add-circle"><i data-lucide="plus"></i></div></button>
+            <button class="nav-item" data-target="view-charts" type="button"><i data-lucide="pie-chart"></i><span>統計</span></button>
+        </nav>
+
+        <div id="custom-keyboard" class="custom-kb-overlay">
+            <div class="kb-container">
+                <div class="kb-header">
+                    <div class="kb-display-area" id="kb-display">0</div>
+                    <button class="kb-del-btn" id="kb-del" type="button"><i data-lucide="delete"></i></button>
+                </div>
+                <div class="kb-grid">
+                    <button class="kb-key" data-val="1" type="button">1</button>
+                    <button class="kb-key" data-val="2" type="button">2</button>
+                    <button class="kb-key" data-val="3" type="button">3</button>
+                    <button class="kb-key operator" data-val="/" type="button">÷</button>
+
+                    <button class="kb-key" data-val="4" type="button">4</button>
+                    <button class="kb-key" data-val="5" type="button">5</button>
+                    <button class="kb-key" data-val="6" type="button">6</button>
+                    <button class="kb-key operator" data-val="*" type="button">×</button>
+
+                    <button class="kb-key" data-val="7" type="button">7</button>
+                    <button class="kb-key" data-val="8" type="button">8</button>
+                    <button class="kb-key" data-val="9" type="button">9</button>
+                    <button class="kb-key operator" data-val="-" type="button">-</button>
+
+                    <button class="kb-key" data-val="." type="button">.</button>
+                    <button class="kb-key" data-val="0" type="button">0</button>
+                    <button class="kb-key operator" data-val="=" type="button">=</button>
+                    <button class="kb-key operator" data-val="+" type="button">+</button>
+                </div>
+                <div class="kb-actions">
+                    <button class="kb-close-btn" id="kb-close" type="button">取消</button>
+                    <button class="kb-confirm-btn" id="kb-confirm" type="button">確認</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="toast-container" class="toast-container"></div>
+
+        <div id="confirm-modal" class="modal-overlay" style="display: none;">
+            <div class="modal-card">
+                <h3 id="modal-title" class="modal-title">確認操作</h3>
+                <p id="modal-desc" class="modal-desc"></p>
+                <div class="modal-actions">
+                    <button id="modal-cancel-btn" class="modal-btn cancel" type="button">取消</button>
+                    <button id="modal-ok-btn" class="modal-btn confirm" type="button">確定</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ▼▼▼ 換成你條 Google Apps Script Web App 網址 (/exec) ▼▼▼
+        const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbzo6WPJjMcrjRZCFP1-eojvvyHtBMD-CDXdlcVhgawlOrNTd6AcJ-h3XSFHv_D_6zmj/exec';
+
+        async function apiGetMonth(year, month) {
+            const url = `${GAS_API_URL}?action=getMonth&year=${encodeURIComponent(year)}&month=${encodeURIComponent(month)}`;
+            const res = await fetch(url, { method: 'GET', redirect: 'follow' });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const data = await res.json();
+            if (data.status === 'error') throw new Error(data.message || '讀取失敗');
+            return data.records || [];
         }
-      });
-    })();
-  </script>
-</body>
-</html>
+
+        async function apiGetRange(startStr, endStr) {
+            const url = `${GAS_API_URL}?action=getRange&start=${encodeURIComponent(startStr)}&end=${encodeURIComponent(endStr)}`;
+            const res = await fetch(url, { method: 'GET', redirect: 'follow' });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const data = await res.json();
+            if (data.status === 'error') throw new Error(data.message || '讀取失敗');
+            return data.records || [];
+        }
+
+        async function apiPost(action, payload) {
+            const res = await fetch(GAS_API_URL, {
+                method: 'POST',
+                redirect: 'follow',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify({ ...payload, action })
+            });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return await res.json();
+        }
+
+        function setSyncing(isSyncing) {
+            const el = document.getElementById('sync-status');
+            if (el) el.style.display = isSyncing ? 'inline' : 'none';
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const toast = document.createElement('div');
+            toast.className = 'toast-msg ' + (type === 'error' ? 'toast-error' : (type === 'success' ? 'toast-success' : ''));
+            toast.innerText = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-12px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 2500);
+        }
+
+        function showConfirmModal(title, message, onConfirm) {
+            const modal = document.getElementById('confirm-modal');
+            const titleEl = document.getElementById('modal-title');
+            const descEl = document.getElementById('modal-desc');
+            const okBtn = document.getElementById('modal-ok-btn');
+            const cancelBtn = document.getElementById('modal-cancel-btn');
+
+            titleEl.innerText = title;
+            descEl.innerText = message;
+            modal.style.display = 'flex';
+
+            const cleanup = () => {
+                modal.style.display = 'none';
+                okBtn.onclick = null;
+                cancelBtn.onclick = null;
+            };
+
+            okBtn.onclick = () => {
+                cleanup();
+                if (typeof onConfirm === 'function') onConfirm();
+            };
+
+            cancelBtn.onclick = () => {
+                cleanup();
+            };
+        }
+
+        const EXPENSE_CATEGORIES = [
+            '交通', '早餐', '午餐', '晚餐', '小食', '飲品',  
+            '日用品', '治裝', '小孩用品', '禮物', '電信網路', 
+            '水電煤', '保險', '學費', '房租', '醫療', '娛樂', '數位', '雜費'
+        ];
+
+        const INCOME_CATEGORIES = [
+            '薪水', '人工', '回饋', '其他'
+        ];
+
+        const DEFAULT_PAYMENT_METHODS = [
+            '八達通', '現金', 'ZA Card', 'HSBC', 'Mox Card', 
+            'AEON', 'PayMe', 'AlipayHK', '自動轉賬', 'BOC Chill Card', 'DBS Eminent'
+        ];
+
+        const catColors = {
+            '交通': '#4FC3F7',
+            '早餐': '#FF5B6E',
+            '午餐': '#FF8A65',
+            '晚餐': '#E57373',
+            '小食': '#FFB74D',
+            '飲品': '#81C784',
+            '日用品': '#A1887F',
+            '治裝': '#7986CB',
+            '小孩用品': '#F06292',
+            '禮物': '#EC407A',
+            '電信網路': '#64B5F6',
+            '水電煤': '#26A69A',
+            '保險': '#4DB6AC',
+            '學費': '#5C6BC0',
+            '房租': '#8D6E63',
+            '醫療': '#EF5350',
+            '娛樂': '#BA68C8',
+            '數位': '#42A5F5',
+            '雜費': '#9575CD',
+        };
+
+        const getCatColor = (cat, index) => {
+            if (catColors[cat]) return catColors[cat];
+            const fallbackColors = ['#90CAF9', '#27C78E', '#FF5B6E', '#F9A826', '#00B4D8', '#9D4EDD', '#FFA726', '#26C6DA'];
+            return fallbackColors[index % fallbackColors.length];
+        };
+
+        function safeGetLocal(key, defaultVal) {
+            try { return localStorage.getItem(key) || defaultVal; } 
+            catch(e) { return defaultVal; }
+        }
+        function safeSetLocal(key, val) {
+            try { localStorage.setItem(key, val); } 
+            catch(e) {}
+        }
+        function safeRemoveLocal(key) {
+            try { localStorage.removeItem(key); } 
+            catch(e) {}
+        }
+
+        let currentMonthRecords = [];
+        let statsRecords = [];
+        let barChart;
+        let currentType = '支出';
+        let openSwipeFront = null;
+
+        const themeToggle = document.getElementById('theme-toggle');
+        const metaThemeColor = document.getElementById('theme-color-meta');
+
+        let darkQuery = null;
+        let currentTheme = 'light';
+        try {
+            darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+            currentTheme = darkQuery.matches ? 'dark' : 'light';
+        } catch(e) {}
+
+        function applyTheme(theme) {
+            document.documentElement.setAttribute('data-theme', theme);
+
+            const bgColor = theme === 'dark' ? '#12141C' : '#F4F5F9';
+            document.documentElement.style.backgroundColor = bgColor;
+            document.documentElement.style.colorScheme = theme === 'dark' ? 'dark' : 'light';
+            if (document.body) {
+                document.body.style.backgroundColor = bgColor;
+            }
+            const app = document.getElementById('app-container');
+            if (app) app.style.backgroundColor = bgColor;
+
+            const meta = metaThemeColor || document.getElementById('theme-color-meta') || document.querySelector('meta[name="theme-color"]');
+            if (meta) {
+                meta.setAttribute('content', bgColor);
+            }
+
+            if (themeToggle) {
+                themeToggle.innerHTML = theme === 'dark' ? '<i data-lucide="sun" style="width: 18px; height: 18px;"></i>' : '<i data-lucide="moon" style="width: 18px; height: 18px;"></i>';
+                if (typeof lucide !== 'undefined') lucide.createIcons();
+            }
+
+            if (barChart) updateChartTheme(theme);
+        }
+
+        applyTheme(currentTheme);
+
+        if (darkQuery && typeof darkQuery.addEventListener === 'function') {
+            darkQuery.addEventListener('change', (e) => {
+                currentTheme = e.matches ? 'dark' : 'light';
+                applyTheme(currentTheme);
+            });
+        }
+
+        themeToggle.addEventListener('click', () => {
+            currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            applyTheme(currentTheme);
+        });
+
+        function updateChartTheme(theme) {
+            if (!barChart) return;
+            const isDark = theme === 'dark';
+            const gridColor = isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)';
+            const textColor = '#8D8E9F';
+
+            barChart.options.scales.y.grid.color = gridColor;
+            barChart.options.scales.y.ticks.color = textColor;
+            barChart.options.scales.x.ticks.color = textColor;
+            barChart.update();
+        }
+
+        function evaluateMathExpr(expr) {
+            try {
+                const sanitized = String(expr).replace(/[^-()\d/*+.]/g, '');
+                if (!sanitized) return '';
+                const result = new Function('return ' + sanitized)();
+                return isNaN(result) ? '' : Number(result).toFixed(2);
+            } catch (e) {
+                return expr;
+            }
+        }
+
+        function formatForDisplay(expr) {
+            if (!expr) return '0';
+            return expr.replace(/\//g, ' ÷ ').replace(/\*/g, ' × ').replace(/\+/g, ' + ').replace(/-/g, ' - ');
+        }
+
+        function formatDateWithWeekday(dateStr) {
+            if (!dateStr) return '';
+            const cleanStr = String(dateStr).substring(0, 10).replace(/-/g, '/');
+            const parts = cleanStr.split('/');
+            if (parts.length !== 3) return cleanStr;
+
+            const y = parseInt(parts[0], 10);
+            const m = parseInt(parts[1], 10);
+            const d = parseInt(parts[2], 10);
+            if (isNaN(y) || isNaN(m) || isNaN(d)) return cleanStr;
+
+            const weekdays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+            const weekday = weekdays[new Date(y, m - 1, d).getDay()] || '';
+            return weekday ? `${cleanStr} (${weekday})` : cleanStr;
+        }
+
+        function normalizeDateHyphen(dateStr) {
+            if (!dateStr) return '';
+            return String(dateStr).substring(0, 10).replace(/\//g, '-');
+        }
+
+        function setStatsDateRangeByMonth(yearMonthStr) {
+            const parts = yearMonthStr.split('-');
+            if (parts.length < 2) return;
+            const y = parseInt(parts[0], 10);
+            const m = parseInt(parts[1], 10);
+            const firstDay = `${y}-${String(m).padStart(2, '0')}-01`;
+            const lastDayNum = new Date(y, m, 0).getDate();
+            const lastDay = `${y}-${String(m).padStart(2, '0')}-${String(lastDayNum).padStart(2, '0')}`;
+
+            const startEl = document.getElementById('stats-start-date');
+            const endEl = document.getElementById('stats-end-date');
+            if (startEl) startEl.value = firstDay;
+            if (endEl) endEl.value = lastDay;
+        }
+
+        function getAllPaymentMethods() {
+            let savedMethods = [];
+            try {
+                const rawMethods = safeGetLocal('customPaymentMethods', '[]');
+                savedMethods = JSON.parse(rawMethods);
+            } catch(e) {
+                savedMethods = [];
+            }
+            const combined = [...DEFAULT_PAYMENT_METHODS];
+            savedMethods.forEach(m => {
+                if (m && !combined.includes(m)) combined.push(m);
+            });
+            return combined;
+        }
+
+        function populateCategoryOptions(type, selectedVal) {
+            const categorySelect = document.getElementById('record-category');
+            const customCategoryInput = document.getElementById('custom-category-input');
+            categorySelect.innerHTML = '';
+
+            const baseList = (type === '收入' || type === 'income') ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+
+            let savedCategories = [];
+            try {
+                const rawCats = safeGetLocal('customCategories_' + type, '[]');
+                savedCategories = JSON.parse(rawCats);
+            } catch(e) {
+                savedCategories = [];
+            }
+
+            baseList.forEach(cat => {
+                const opt = document.createElement('option');
+                opt.value = cat;
+                opt.textContent = cat;
+                categorySelect.appendChild(opt);
+            });
+
+            savedCategories.forEach(cat => {
+                if (!baseList.includes(cat)) {
+                    const opt = document.createElement('option');
+                    opt.value = cat;
+                    opt.textContent = cat;
+                    categorySelect.appendChild(opt);
+                }
+            });
+
+            const customOpt = document.createElement('option');
+            customOpt.value = '_custom_';
+            customOpt.textContent = '➕ 自訂新增...';
+            categorySelect.appendChild(customOpt);
+
+            if (selectedVal) {
+                let match = false;
+                for (let i = 0; i < categorySelect.options.length; i++) {
+                    if (categorySelect.options[i].value === selectedVal) {
+                        categorySelect.selectedIndex = i;
+                        match = true;
+                        break;
+                    }
+                }
+                if (!match) {
+                    categorySelect.value = '_custom_';
+                    customCategoryInput.style.display = 'block';
+                    customCategoryInput.value = selectedVal;
+                } else {
+                    customCategoryInput.style.display = 'none';
+                }
+            } else {
+                categorySelect.selectedIndex = 0;
+                customCategoryInput.style.display = 'none';
+            }
+        }
+
+        function populatePaymentMethodOptions(selectedVal) {
+            const paymentSelect = document.getElementById('record-payment-method');
+            const customPaymentInput = document.getElementById('custom-payment-input');
+            paymentSelect.innerHTML = '';
+
+            const allMethods = getAllPaymentMethods();
+            allMethods.forEach(method => {
+                const opt = document.createElement('option');
+                opt.value = method;
+                opt.textContent = method;
+                paymentSelect.appendChild(opt);
+            });
+
+            const customOpt = document.createElement('option');
+            customOpt.value = '_custom_';
+            customOpt.textContent = '➕ 自訂新增...';
+            paymentSelect.appendChild(customOpt);
+
+            if (selectedVal) {
+                let match = false;
+                for (let i = 0; i < paymentSelect.options.length; i++) {
+                    if (paymentSelect.options[i].value === selectedVal) {
+                        paymentSelect.selectedIndex = i;
+                        match = true;
+                        break;
+                    }
+                }
+                if (!match) {
+                    paymentSelect.value = '_custom_';
+                    customPaymentInput.style.display = 'block';
+                    customPaymentInput.value = selectedVal;
+                } else {
+                    customPaymentInput.style.display = 'none';
+                }
+            } else {
+                paymentSelect.selectedIndex = 0;
+                customPaymentInput.style.display = 'none';
+            }
+
+            populateStatsPaymentFilter();
+        }
+
+        function populateStatsPaymentFilter() {
+            const statsPaymentSelect = document.getElementById('stats-payment-filter');
+            if (!statsPaymentSelect) return;
+            const currentVal = statsPaymentSelect.value || 'all';
+            statsPaymentSelect.innerHTML = '';
+
+            const allOpt = document.createElement('option');
+            allOpt.value = 'all';
+            allOpt.textContent = '全部';
+            statsPaymentSelect.appendChild(allOpt);
+
+            const allMethods = getAllPaymentMethods();
+            statsRecords.forEach(r => {
+                if (r.paymentMethod && !allMethods.includes(r.paymentMethod)) {
+                    allMethods.push(r.paymentMethod);
+                }
+            });
+
+            allMethods.forEach(method => {
+                const opt = document.createElement('option');
+                opt.value = method;
+                opt.textContent = method;
+                statsPaymentSelect.appendChild(opt);
+            });
+
+            statsPaymentSelect.value = allMethods.includes(currentVal) ? currentVal : 'all';
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+
+            const monthFilter = document.getElementById('month-filter');
+            const payerFilter = document.getElementById('payer-filter');
+            const statsPaymentFilter = document.getElementById('stats-payment-filter');
+            const statsStartDate = document.getElementById('stats-start-date');
+            const statsEndDate = document.getElementById('stats-end-date');
+            const recentPayerFilter = document.getElementById('recent-payer-filter');
+
+            const now = new Date();
+            const defaultMonthStr = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+            monthFilter.value = defaultMonthStr;
+            setStatsDateRangeByMonth(defaultMonthStr);
+
+            monthFilter.addEventListener('change', () => {
+                setStatsDateRangeByMonth(monthFilter.value);
+                loadMonthData(monthFilter.value);
+            });
+
+            payerFilter.addEventListener('change', () => {
+                closeCategoryDetail();
+                updateStatsView();
+            });
+
+            statsPaymentFilter.addEventListener('change', () => {
+                closeCategoryDetail();
+                updateStatsView();
+            });
+
+            const onStatsDateChange = () => {
+                closeCategoryDetail();
+                handleStatsDateRangeChange();
+            };
+            statsStartDate.addEventListener('change', onStatsDateChange);
+            statsEndDate.addEventListener('change', onStatsDateChange);
+
+            recentPayerFilter.addEventListener('change', () => { updateHomeView(); });
+
+            document.getElementById('record-date').valueAsDate = now;
+
+            const navItems = document.querySelectorAll('.nav-item');
+            const pageViews = document.querySelectorAll('.page-view');
+            navItems.forEach(item => {
+                item.addEventListener('click', () => {
+                    navItems.forEach(n => n.classList.remove('active'));
+                    pageViews.forEach(p => p.classList.remove('active'));
+                    if (!item.classList.contains('add-btn')) item.classList.add('active');
+                    document.getElementById(item.getAttribute('data-target')).classList.add('active');
+                    const mainEl = document.getElementById('main-content');
+                    if (mainEl) mainEl.scrollTop = 0;
+                });
+            });
+
+            populateCategoryOptions(currentType);
+            populatePaymentMethodOptions();
+
+            document.getElementById('btn-expense').addEventListener('click', (e) => {
+                currentType = '支出';
+                e.target.classList.add('active');
+                document.getElementById('btn-income').classList.remove('active');
+                populateCategoryOptions('支出');
+            });
+            document.getElementById('btn-income').addEventListener('click', (e) => {
+                currentType = '收入';
+                e.target.classList.add('active');
+                document.getElementById('btn-expense').classList.remove('active');
+                populateCategoryOptions('收入');
+            });
+
+            const amountInput = document.getElementById('record-amount');
+            const customKeyboard = document.getElementById('custom-keyboard');
+            const kbDisplay = document.getElementById('kb-display');
+            let kbExpression = '';
+
+            amountInput.addEventListener('click', (e) => {
+                e.preventDefault();
+                kbExpression = amountInput.value || '';
+                kbDisplay.innerText = formatForDisplay(kbExpression) || '0';
+                customKeyboard.classList.add('active');
+            });
+
+            document.getElementById('kb-del').addEventListener('click', (e) => {
+                e.stopPropagation();
+                kbExpression = kbExpression.slice(0, -1);
+                kbDisplay.innerText = formatForDisplay(kbExpression) || '0';
+            });
+
+            document.querySelectorAll('.kb-key').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const val = btn.getAttribute('data-val');
+
+                    if (val === '=') {
+                        const evaluated = evaluateMathExpr(kbExpression);
+                        if (evaluated !== '') {
+                            kbExpression = String(evaluated);
+                        }
+                    } else {
+                        kbExpression += val;
+                    }
+                    kbDisplay.innerText = formatForDisplay(kbExpression) || '0';
+                });
+            });
+
+            function confirmKeyboard() {
+                const evaluated = evaluateMathExpr(kbExpression);
+                if (evaluated !== '') {
+                    amountInput.value = evaluated;
+                    kbExpression = evaluated; 
+                } else {
+                    amountInput.value = '';
+                }
+                customKeyboard.classList.remove('active');
+            }
+
+            document.getElementById('kb-confirm').addEventListener('click', confirmKeyboard);
+            document.getElementById('kb-close').addEventListener('click', () => { customKeyboard.classList.remove('active'); });
+            customKeyboard.addEventListener('click', (e) => {
+                if (e.target === customKeyboard) { customKeyboard.classList.remove('active'); }
+            });
+
+            const categorySelect = document.getElementById('record-category');
+            const customCategoryInput = document.getElementById('custom-category-input');
+
+            categorySelect.addEventListener('change', (e) => {
+                if (e.target.value === '_custom_') {
+                    customCategoryInput.style.display = 'block';
+                    customCategoryInput.focus();
+                } else {
+                    customCategoryInput.style.display = 'none';
+                }
+            });
+
+            const paymentSelect = document.getElementById('record-payment-method');
+            const customPaymentInput = document.getElementById('custom-payment-input');
+
+            paymentSelect.addEventListener('change', (e) => {
+                if (e.target.value === '_custom_') {
+                    customPaymentInput.style.display = 'block';
+                    customPaymentInput.focus();
+                } else {
+                    customPaymentInput.style.display = 'none';
+                }
+            });
+
+            document.getElementById('cancel-edit-btn').addEventListener('click', () => {
+                resetForm();
+                document.querySelector('[data-target="view-home"]').click();
+            });
+
+            document.getElementById('close-detail-btn').addEventListener('click', () => {
+                closeCategoryDetail();
+            });
+
+            initChart();
+            loadMonthData(defaultMonthStr);
+
+            document.getElementById('save-record-btn').addEventListener('click', async () => {
+                const finalAmount = document.getElementById('record-amount').value;
+                const date = document.getElementById('record-date').value;
+                const payer = document.getElementById('record-payer').value;
+                const remark = document.getElementById('record-remark').value;
+                const editSheetName = document.getElementById('edit-sheet-name').value;
+                const editRowIndex = document.getElementById('edit-row-index').value;
+                const saveBtn = document.getElementById('save-record-btn');
+
+                if (!finalAmount || isNaN(finalAmount) || parseFloat(finalAmount) <= 0) {
+                    showToast("請填寫正確的金額 (若為算式請先展開鍵盤並點擊確認)", "error");
+                    return;
+                }
+
+                if (!date) {
+                    showToast("請選擇日期", "error");
+                    return;
+                }
+
+                let finalCategory = categorySelect.value;
+                if (finalCategory === '_custom_') {
+                    finalCategory = customCategoryInput.value.trim();
+                    if (!finalCategory) {
+                        showToast("請填寫自訂類別名稱", "error");
+                        return;
+                    }
+                    try {
+                        const storeKey = 'customCategories_' + currentType;
+                        let saved = JSON.parse(safeGetLocal(storeKey, '[]'));
+                        if (!saved.includes(finalCategory)) {
+                            saved.push(finalCategory);
+                            safeSetLocal(storeKey, JSON.stringify(saved));
+                        }
+                    } catch(e) {}
+                }
+
+                let finalPaymentMethod = paymentSelect.value;
+                if (finalPaymentMethod === '_custom_') {
+                    finalPaymentMethod = customPaymentInput.value.trim();
+                    if (!finalPaymentMethod) {
+                        showToast("請填寫自訂支付方式名稱", "error");
+                        return;
+                    }
+                    try {
+                        let savedMethods = JSON.parse(safeGetLocal('customPaymentMethods', '[]'));
+                        if (!savedMethods.includes(finalPaymentMethod)) {
+                            savedMethods.push(finalPaymentMethod);
+                            safeSetLocal('customPaymentMethods', JSON.stringify(savedMethods));
+                        }
+                    } catch(e) {}
+                }
+
+                saveBtn.innerText = "處理中...";
+                saveBtn.disabled = true;
+
+                const payload = { 
+                    type: currentType, 
+                    amount: parseFloat(finalAmount), 
+                    category: finalCategory, 
+                    date: date, 
+                    payer: payer, 
+                    remark: remark,
+                    paymentMethod: finalPaymentMethod,
+                    sheetName: editSheetName,
+                    rowIndex: editRowIndex ? parseInt(editRowIndex) : null
+                };
+
+                const action = editRowIndex ? 'updateRecord' : 'saveRecord';
+
+                try {
+                    const result = await apiPost(action, payload);
+                    if (result.status === "success") {
+                        showToast(editRowIndex ? "修改記錄成功！" : "新增記錄成功！", "success");
+                        const prevYm = document.getElementById('month-filter').value;
+                        resetForm();
+                        const targetYm = date.substring(0, 7);
+                        if (prevYm && prevYm !== targetYm) {
+                            safeRemoveLocal('cache_' + prevYm);
+                        }
+                        document.getElementById('month-filter').value = targetYm;
+                        setStatsDateRangeByMonth(targetYm);
+                        document.querySelector('[data-target="view-home"]').click();
+
+                        if (Array.isArray(result.records)) {
+                            currentMonthRecords = result.records;
+                            statsRecords = [...currentMonthRecords];
+                            safeSetLocal('cache_' + targetYm, JSON.stringify(currentMonthRecords));
+                            populateStatsPaymentFilter();
+                            updateDashboard();
+                        } else {
+                            safeRemoveLocal('cache_' + targetYm);
+                            loadMonthData(targetYm);
+                        }
+                    } else {
+                        showToast("操作失敗: " + (result.message || '未知錯誤'), "error");
+                    }
+                } catch (error) {
+                    showToast("網絡錯誤：" + (error.message || error), "error");
+                } finally {
+                    saveBtn.innerText = "儲存記錄";
+                    saveBtn.disabled = false;
+                }
+            });
+        });
+
+        async function loadMonthData(yearMonthStr) {
+            const cacheKey = 'cache_' + yearMonthStr;
+            const cachedData = safeGetLocal(cacheKey, null);
+            let hasCache = false;
+
+            if (cachedData) {
+                try {
+                    currentMonthRecords = JSON.parse(cachedData);
+                    statsRecords = [...currentMonthRecords];
+                    populateStatsPaymentFilter();
+                    updateDashboard();
+                    hasCache = true;
+                } catch(e) {}
+            } else {
+                document.getElementById('recent-records').innerHTML = 
+                    '<p class="hint-text" style="text-align:center; padding:20px; font-size:16px;">正在從雲端讀取資料...</p>';
+            }
+
+            if (GAS_API_URL.includes('換成你嘅部署ID')) {
+                showToast('請先喺 index.html 填入你嘅 GAS 網址', 'error');
+                return;
+            }
+
+            setSyncing(true);
+            const parts = yearMonthStr.split('-');
+            const year = parseInt(parts[0], 10);
+            const month = parseInt(parts[1], 10);
+
+            try {
+                const records = await apiGetMonth(year, month);
+                currentMonthRecords = records || [];
+                safeSetLocal(cacheKey, JSON.stringify(currentMonthRecords));
+
+                if (document.getElementById('month-filter').value === yearMonthStr) {
+                    const startVal = document.getElementById('stats-start-date').value;
+                    const endVal = document.getElementById('stats-end-date').value;
+                    if (startVal.substring(0, 7) === yearMonthStr && endVal.substring(0, 7) === yearMonthStr) {
+                        statsRecords = [...currentMonthRecords];
+                        populateStatsPaymentFilter();
+                        updateDashboard();
+                    } else {
+                        updateHomeView();
+                        handleStatsDateRangeChange();
+                    }
+                }
+            } catch (err) {
+                if (!hasCache) {
+                    document.getElementById('recent-records').innerHTML = 
+                        '<p class="hint-text" style="text-align:center; color:var(--expense-color); padding:20px; font-size:16px;">讀取失敗：' + (err.message || err) + '<br>請確認 GAS 已重新部署新版本且權限為「所有人」</p>';
+                } else {
+                    showToast('同步失敗：' + (err.message || err), 'error');
+                }
+            } finally {
+                setSyncing(false);
+            }
+        }
+
+        async function handleStatsDateRangeChange() {
+            const startStr = document.getElementById('stats-start-date').value;
+            const endStr = document.getElementById('stats-end-date').value;
+            const activeMonth = document.getElementById('month-filter').value;
+
+            if (!startStr || !endStr) {
+                updateStatsView();
+                return;
+            }
+
+            if (startStr > endStr) {
+                showToast("開始日期不能晚於結束日期", "error");
+                return;
+            }
+
+            if (startStr.substring(0, 7) === activeMonth && endStr.substring(0, 7) === activeMonth) {
+                statsRecords = [...currentMonthRecords];
+                populateStatsPaymentFilter();
+                updateStatsView();
+                return;
+            }
+
+            document.getElementById('category-summary-container').innerHTML = 
+                '<span class="hint-text" style="text-align:center; display:block; font-size:15px;">正在載入跨月份區間資料...</span>';
+
+            try {
+                const records = await apiGetRange(startStr, endStr);
+                statsRecords = records || [];
+                populateStatsPaymentFilter();
+                updateStatsView();
+            } catch (err) {
+                showToast("載入區間資料失敗：" + (err.message || err), "error");
+            }
+        }
+
+        window.editRecord = function(index) {
+            const r = currentMonthRecords[index];
+            if (!r) return;
+
+            document.getElementById('edit-sheet-name').value = r.sheetName;
+            document.getElementById('edit-row-index').value = r.rowIndex;
+            document.getElementById('form-title').innerText = "修改記錄";
+            document.getElementById('save-record-btn').innerText = "確認修改";
+            document.getElementById('cancel-edit-btn').style.display = "block";
+
+            currentType = r.type;
+            if (r.type === '收入' || r.type === 'income') {
+                document.getElementById('btn-income').classList.add('active');
+                document.getElementById('btn-expense').classList.remove('active');
+            } else {
+                document.getElementById('btn-expense').classList.add('active');
+                document.getElementById('btn-income').classList.remove('active');
+            }
+
+            populateCategoryOptions(currentType, r.category);
+            populatePaymentMethodOptions(r.paymentMethod || '');
+
+            document.getElementById('record-payer').value = r.payer || 'Alvin';
+            document.getElementById('record-amount').value = r.amount;
+            document.getElementById('record-date').value = r.date;
+            document.getElementById('record-remark').value = r.remark || '';
+
+            document.querySelector('[data-target="view-record"]').click();
+        };
+
+        function resetForm() {
+            document.getElementById('edit-sheet-name').value = '';
+            document.getElementById('edit-row-index').value = '';
+            document.getElementById('form-title').innerText = "新增記錄";
+            document.getElementById('save-record-btn').innerText = "儲存記錄";
+            document.getElementById('cancel-edit-btn').style.display = "none";
+            document.getElementById('record-amount').value = '';
+            document.getElementById('record-remark').value = '';
+            document.getElementById('record-date').valueAsDate = new Date();
+            document.getElementById('custom-category-input').style.display = 'none';
+            document.getElementById('custom-payment-input').style.display = 'none';
+            currentType = '支出';
+            document.getElementById('btn-expense').classList.add('active');
+            document.getElementById('btn-income').classList.remove('active');
+            populateCategoryOptions('支出');
+            populatePaymentMethodOptions();
+        }
+
+        function initChart() {
+            if (typeof Chart === 'undefined') return;
+            const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+            const gridColor = isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)';
+            const textColor = '#8D8E9F';
+
+            barChart = new Chart(document.getElementById('barChart').getContext('2d'), {
+                type: 'bar',
+                data: { labels: [], datasets: [{ label: '支出金額', data: [], backgroundColor: [], borderRadius: 6 }] },
+                options: { 
+                    responsive: true, 
+                    maintainAspectRatio: true, 
+                    plugins: { legend: { display: false } }, 
+                    scales: { 
+                        y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: textColor } }, 
+                        x: { grid: { display: false }, ticks: { color: textColor } } 
+                    } 
+                }
+            });
+        }
+
+        function updateDashboard() {
+            updateHomeView();
+            updateStatsView();
+        }
+
+        function updateHomeView() {
+            const homePayer = document.getElementById('recent-payer-filter').value;
+            let homeTotalIn = 0, homeTotalEx = 0;
+
+            currentMonthRecords.forEach((r, idx) => {
+                r.originalIndex = idx;
+                const amt = parseFloat(r.amount) || 0;
+
+                if (homePayer === 'all' || r.payer === homePayer) {
+                    if (r.type === '收入' || r.type === 'income') { 
+                        homeTotalIn += amt; 
+                    } else if (r.type === '支出' || r.type === '開支' || r.type === 'expense') {
+                        homeTotalEx += amt;
+                    }
+                }
+            });
+
+            document.getElementById('home-income').innerText = "$" + homeTotalIn.toFixed(2);
+            document.getElementById('home-expense').innerText = "$" + homeTotalEx.toFixed(2);
+            document.getElementById('home-balance').innerText = "$" + (homeTotalIn - homeTotalEx).toFixed(2);
+
+            const recentList = document.getElementById('recent-records');
+            recentList.innerHTML = '';
+
+            const filteredRecords = currentMonthRecords.filter(r => 
+                (homePayer === 'all' || r.payer === homePayer)
+            );
+
+            if (filteredRecords.length === 0) {
+                recentList.innerHTML = '<p class="hint-text" style="text-align:center; padding: 20px 0; font-size:16px;">此條件下暫無記錄</p>';
+            } else {
+                filteredRecords.sort((a, b) => {
+                    const timeA = new Date(String(a.date).replace(new RegExp('/', 'g'), '-')).getTime() || 0;
+                    const timeB = new Date(String(b.date).replace(new RegExp('/', 'g'), '-')).getTime() || 0;
+                    if (timeB !== timeA) return timeB - timeA;
+                    return (b.rowIndex || 0) - (a.rowIndex || 0);
+                });
+
+                let currentDateGroup = '';
+
+                filteredRecords.forEach(r => {
+                    const formattedDate = formatDateWithWeekday(r.date);
+
+                    if (formattedDate !== currentDateGroup) {
+                        currentDateGroup = formattedDate;
+                        const dateHeader = document.createElement('li');
+                        dateHeader.style.padding = "16px 8px 8px";
+                        dateHeader.style.fontSize = "14px";
+                        dateHeader.style.fontWeight = "700";
+                        dateHeader.style.color = "var(--text-light)";
+                        dateHeader.style.borderBottom = "1px solid var(--accent-color)";
+                        dateHeader.style.marginBottom = "8px";
+                        dateHeader.innerText = formattedDate;
+                        recentList.appendChild(dateHeader);
+                    }
+
+                    const wrapper = document.createElement('li');
+                    wrapper.className = 'swipe-wrapper';
+                    wrapper.id = 'wrapper-' + r.originalIndex;
+
+                    const isIncome = (r.type === '收入' || r.type === 'income');
+                    const sign = isIncome ? '+' : '-';
+                    const amtClass = isIncome ? 'income-text' : 'expense-text';
+
+                    const paymentBadgeHtml = r.paymentMethod
+                        ? `<span class="payment-badge">${r.paymentMethod}</span>`
+                        : '';
+
+                    const remarkHtml = r.remark 
+                        ? `<span class="record-date" style="color: var(--text-light); margin-top:4px; font-size:14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; width: 100%;">${r.remark}</span>` 
+                        : '';
+
+                    wrapper.innerHTML = `
+                        <div class="swipe-behind" onclick="confirmDelete(${r.originalIndex})">
+                            <i data-lucide="trash-2" style="width:20px; height:20px;"></i> 刪除
+                        </div>
+                        <div class="swipe-front record-item" id="front-${r.originalIndex}">
+                            <div class="record-info" style="flex: 1 1 0%; min-width: 0; overflow: hidden; padding-right: 8px;">
+                                <div class="record-cat-row">
+                                    <span class="record-cat">${r.category || '未分類'}</span>
+                                    ${paymentBadgeHtml}
+                                </div>
+                                ${remarkHtml}
+                            </div>
+                            <div class="record-right" style="flex-shrink: 0; white-space: nowrap;">
+                                <div class="record-amt ${amtClass}" style="font-size:18px; white-space: nowrap;">${sign}$${r.amount}</div>
+                                <button class="edit-btn" onclick="editRecord(${r.originalIndex}); event.stopPropagation();">編輯</button>
+                            </div>
+                        </div>
+                    `;
+                    recentList.appendChild(wrapper);
+                    attachSwipeEvents(wrapper.querySelector('.swipe-front'), r.originalIndex);
+                });
+                if (typeof lucide !== 'undefined') lucide.createIcons();
+            }
+        }
+
+        function getFilteredStatsExpenseRecords() {
+            const chartPayer = document.getElementById('payer-filter').value;
+            const chartPayment = document.getElementById('stats-payment-filter').value;
+            const startDate = document.getElementById('stats-start-date').value;
+            const endDate = document.getElementById('stats-end-date').value;
+
+            return statsRecords.filter(r => {
+                const isExpense = (r.type === '支出' || r.type === '開支' || r.type === 'expense');
+                if (!isExpense) return false;
+
+                const matchPayer = (chartPayer === 'all' || r.payer === chartPayer);
+                const matchPayment = (chartPayment === 'all' || (r.paymentMethod || '') === chartPayment);
+
+                const recDate = normalizeDateHyphen(r.date);
+                const matchStart = !startDate || recDate >= startDate;
+                const matchEnd = !endDate || recDate <= endDate;
+
+                return matchPayer && matchPayment && matchStart && matchEnd;
+            });
+        }
+
+        function updateStatsView() {
+            const filteredExpenses = getFilteredStatsExpenseRecords();
+            let chartTotalEx = 0;
+            let expenseByCategory = {};
+
+            filteredExpenses.forEach(r => {
+                const amt = parseFloat(r.amount) || 0;
+                chartTotalEx += amt;
+                const cat = r.category || '其他';
+                expenseByCategory[cat] = (expenseByCategory[cat] || 0) + amt;
+            });
+
+            document.getElementById('stats-filtered-total').innerText = "$" + chartTotalEx.toFixed(2);
+
+            let sortedCategories = Object.entries(expenseByCategory).sort((a, b) => b[1] - a[1]);
+            const labels = sortedCategories.map(item => item[0]);
+            const data = sortedCategories.map(item => item[1]);
+
+            const catSummaryContainer = document.getElementById('category-summary-container');
+            catSummaryContainer.innerHTML = '';
+
+            if (labels.length === 0) {
+                catSummaryContainer.innerHTML = '<span class="hint-text" style="text-align:center; display:block; font-size:16px;">此篩選條件下暫無支出記錄</span>';
+            } else {
+                sortedCategories.forEach(([cat, amt], i) => {
+                    const color = getCatColor(cat, i);
+                    const percent = chartTotalEx > 0 ? ((amt / chartTotalEx) * 100).toFixed(1) : 0;
+                    const div = document.createElement('div');
+                    div.className = 'cat-summary-item';
+                    div.onclick = () => showCategoryDetail(cat);
+                    div.innerHTML = `
+                        <div class="cat-info">
+                            <div class="cat-dot" style="background-color: ${color};"></div>
+                            <span>${cat}</span>
+                        </div>
+                        <span style="font-weight: 700;">$${amt.toFixed(2)} <span style="color:var(--text-light); font-size:14px; font-weight:500;">(${percent}%)</span></span>
+                    `;
+                    catSummaryContainer.appendChild(div);
+                });
+            }
+
+            if (!barChart) return;
+            if (data.length === 0) {
+                barChart.data.labels = ['無記錄'];
+                barChart.data.datasets[0].data = [0];
+                barChart.data.datasets[0].backgroundColor = [document.documentElement.getAttribute('data-theme') === 'dark' ? '#2D3042' : '#EAF4FC'];
+            } else {
+                const colors = labels.map((c, i) => getCatColor(c, i));
+                barChart.data.labels = labels;
+                barChart.data.datasets[0].data = data;
+                barChart.data.datasets[0].backgroundColor = colors;
+            }
+            barChart.update();
+        }
+
+        const SWIPE_THRESHOLD = 70;
+        const DELETE_THRESHOLD_RATIO = 0.42;
+
+        function attachSwipeEvents(frontEl, index) {
+            let startX = 0, currentX = 0, isDragging = false;
+            const onStart = (e) => {
+                if (e.target.closest('.edit-btn')) return;
+                if (openSwipeFront && openSwipeFront !== frontEl) { resetSwipe(openSwipeFront); openSwipeFront = null; }
+                const touch = e.touches ? e.touches[0] : e;
+                startX = touch.clientX; currentX = 0; isDragging = true;
+                frontEl.classList.remove('snapping');
+            };
+            const onMove = (e) => {
+                if (!isDragging) return;
+                const touch = e.touches ? e.touches[0] : e;
+                let diffX = touch.clientX - startX;
+                if (diffX > 0) {
+                    if (openSwipeFront === frontEl) {
+                        currentX = -SWIPE_THRESHOLD + diffX;
+                        if (currentX > 0) currentX = 0;
+                    } else { return; }
+                } else { currentX = diffX; }
+                const maxSwipe = frontEl.offsetWidth * 0.75;
+                if (currentX < -maxSwipe) currentX = -maxSwipe;
+                frontEl.style.transform = 'translateX(' + currentX + 'px)';
+            };
+            const onEnd = () => {
+                if (!isDragging) return;
+                isDragging = false;
+                frontEl.classList.add('snapping');
+                const fullWidth = frontEl.offsetWidth, absX = Math.abs(currentX);
+                if (absX > fullWidth * DELETE_THRESHOLD_RATIO) {
+                    frontEl.style.transform = 'translateX(-' + fullWidth + 'px)';
+                    setTimeout(() => confirmDelete(index), 180); return;
+                }
+                if (absX > SWIPE_THRESHOLD) {
+                    frontEl.style.transform = 'translateX(-' + SWIPE_THRESHOLD + 'px)';
+                    openSwipeFront = frontEl;
+                } else {
+                    resetSwipe(frontEl);
+                    if (openSwipeFront === frontEl) openSwipeFront = null;
+                }
+            };
+            frontEl.addEventListener('touchstart', onStart, { passive: true });
+            frontEl.addEventListener('touchmove', onMove, { passive: true });
+            frontEl.addEventListener('touchend', onEnd, { passive: true });
+            frontEl.addEventListener('mousedown', onStart);
+        }
+
+        function resetSwipe(el) { if (!el) return; el.classList.add('snapping'); el.style.transform = 'translateX(0px)'; }
+
+        function confirmDelete(index) {
+            const record = currentMonthRecords[index];
+            if (!record) return;
+            const frontEl = document.getElementById('front-' + index);
+            const msg = '確定要刪除這筆記錄？\n\n日期：' + record.date + '\n類別：' + record.category + (record.paymentMethod ? '\n支付方式：' + record.paymentMethod : '') + '\n金額：$' + record.amount;
+
+            showConfirmModal('確認刪除記錄', msg, async () => {
+                const wrapper = document.getElementById('wrapper-' + index);
+                if (wrapper) { wrapper.style.transition = 'opacity 0.25s'; wrapper.style.opacity = '0.35'; }
+                try {
+                    const result = await apiPost('deleteRecord', { sheetName: record.sheetName, rowIndex: record.rowIndex });
+                    if (result.status === "success") {
+                        showToast("記錄已成功刪除", "success");
+                        const targetYm = document.getElementById('month-filter').value;
+                        if (Array.isArray(result.records) && (!result.yearMonth || result.yearMonth === targetYm)) {
+                            currentMonthRecords = result.records;
+                            safeSetLocal('cache_' + targetYm, JSON.stringify(currentMonthRecords));
+                            const startVal = document.getElementById('stats-start-date').value;
+                            const endVal = document.getElementById('stats-end-date').value;
+                            if (startVal.substring(0, 7) === targetYm && end
