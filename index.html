@@ -35,9 +35,13 @@
       background-color: var(--bg);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
-    body {
-      box-sizing: border-box;
-      padding-top: env(safe-area-inset-top, 0px);
+    #frame-wrap {
+      position: fixed;
+      top: env(safe-area-inset-top, 0px);
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: var(--bg);
     }
     iframe {
       width: 100%;
@@ -92,7 +96,9 @@
     <div class="splash-sub">正在載入帳本...</div>
   </div>
 
-  <iframe id="app-frame" src="https://script.google.com/macros/s/AKfycbzo6WPJjMcrjRZCFP1-eojvvyHtBMD-CDXdlcVhgawlOrNTd6AcJ-h3XSFHv_D_6zmj/exec" allow="clipboard-write"></iframe>
+  <div id="frame-wrap">
+    <iframe id="app-frame" src="https://script.google.com/macros/s/AKfycbzo6WPJjMcrjRZCFP1-eojvvyHtBMD-CDXdlcVhgawlOrNTd6AcJ-h3XSFHv_D_6zmj/exec" allow="clipboard-write"></iframe>
+  </div>
 
   <script>
     (function () {
@@ -108,13 +114,14 @@
       frame.addEventListener('load', hideSplash);
       setTimeout(hideSplash, 5000);
 
-      // 同步內層手動切換深淺模式到外層 iPhone 狀態列
       window.addEventListener('message', function (e) {
         if (e.data && e.data.type === 'THEME_CHANGE') {
           var isDark = e.data.theme === 'dark';
           var bg = isDark ? '#12141C' : '#F4F5F9';
           document.documentElement.style.backgroundColor = bg;
           document.body.style.backgroundColor = bg;
+          var wrap = document.getElementById('frame-wrap');
+          if (wrap) wrap.style.backgroundColor = bg;
           document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) {
             m.setAttribute('content', bg);
           });
