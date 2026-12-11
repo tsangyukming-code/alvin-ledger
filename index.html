@@ -10,18 +10,30 @@
   <meta name="theme-color" content="#12141C" media="(prefers-color-scheme: dark)">
   <title>Alvin's 記帳手帳</title>
   <style>
+    :root {
+      --bg: #F4F5F9;
+      --title: #1976D2;
+      --sub: #8D8E9F;
+      --ring: rgba(25, 118, 210, 0.2);
+      --ring-top: #1976D2;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #12141C;
+        --title: #29B6F6;
+        --sub: #8D8E9F;
+        --ring: rgba(41, 182, 246, 0.2);
+        --ring-top: #29B6F6;
+      }
+    }
     html, body {
       margin: 0;
       padding: 0;
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background-color: #F4F5F9;
-    }
-    @media (prefers-color-scheme: dark) {
-      html, body {
-        background-color: #12141C;
-      }
+      background-color: var(--bg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
     body {
       box-sizing: border-box;
@@ -32,11 +44,83 @@
       height: 100%;
       border: 0;
       display: block;
-      background: transparent;
+      background: var(--bg);
+    }
+    #splash-loader {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      z-index: 9999;
+      transition: opacity 0.25s ease;
+    }
+    #splash-loader.hide {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .splash-title {
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--title);
+      letter-spacing: 0.5px;
+    }
+    .splash-spinner {
+      width: 28px;
+      height: 28px;
+      border: 3px solid var(--ring);
+      border-top-color: var(--ring-top);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    .splash-sub {
+      font-size: 13px;
+      color: var(--sub);
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
     }
   </style>
 </head>
 <body>
-  <iframe src="https://script.google.com/macros/s/AKfycbzo6WPJjMcrjRZCFP1-eojvvyHtBMD-CDXdlcVhgawlOrNTd6AcJ-h3XSFHv_D_6zmj/exec" allow="clipboard-write"></iframe>
+  <div id="splash-loader">
+    <div class="splash-title">Alvin's 手帳</div>
+    <div class="splash-spinner"></div>
+    <div class="splash-sub">正在載入帳本...</div>
+  </div>
+
+  <iframe id="app-frame" src="https://script.google.com/macros/s/AKfycbzo6WPJjMcrjRZCFP1-eojvvyHtBMD-CDXdlcVhgawlOrNTd6AcJ-h3XSFHv_D_6zmj/exec" allow="clipboard-write"></iframe>
+
+  <script>
+    (function () {
+      var frame = document.getElementById('app-frame');
+      var splash = document.getElementById('splash-loader');
+      function hideSplash() {
+        if (!splash) return;
+        splash.classList.add('hide');
+        setTimeout(function () {
+          if (splash && splash.parentNode) splash.parentNode.removeChild(splash);
+        }, 280);
+      }
+      frame.addEventListener('load', hideSplash);
+      setTimeout(hideSplash, 5000);
+
+      // 同步內層手動切換深淺模式到外層 iPhone 狀態列
+      window.addEventListener('message', function (e) {
+        if (e.data && e.data.type === 'THEME_CHANGE') {
+          var isDark = e.data.theme === 'dark';
+          var bg = isDark ? '#12141C' : '#F4F5F9';
+          document.documentElement.style.backgroundColor = bg;
+          document.body.style.backgroundColor = bg;
+          document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) {
+            m.setAttribute('content', bg);
+          });
+        }
+      });
+    })();
+  </script>
 </body>
 </html>
