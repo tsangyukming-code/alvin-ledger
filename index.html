@@ -131,10 +131,12 @@
             max-width: 800px;
             margin: 0 auto;
         }
-        .app-title { font-size: 24px; font-weight: 700; color: var(--primary-color); letter-spacing: 0.5px; }
-        .header-controls { display: flex; align-items: center; gap: 10px; }
-        .theme-btn { background: var(--card-bg); border: 1px solid var(--accent-color); color: var(--primary-color); width: 38px; height: 38px; border-radius: var(--radius-md); display: flex; justify-content: center; align-items: center; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.03); transition: 0.3s; }
+        .app-title { font-size: 22px; font-weight: 700; color: var(--primary-color); letter-spacing: 0.5px; white-space: nowrap; }
+        .header-controls { display: flex; align-items: center; gap: 8px; }
+        .theme-btn { background: var(--card-bg); border: 1px solid var(--accent-color); color: var(--primary-color); width: 38px; height: 38px; border-radius: var(--radius-md); display: flex; justify-content: center; align-items: center; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.03); transition: 0.3s; flex-shrink: 0; }
         .theme-btn:active { transform: scale(0.95); }
+        .lock-btn { background: var(--card-bg); border: 1px solid var(--accent-color); color: var(--expense-color); width: 38px; height: 38px; border-radius: var(--radius-md); display: flex; justify-content: center; align-items: center; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.03); transition: 0.3s; flex-shrink: 0; }
+        .lock-btn:active { transform: scale(0.95); }
         .month-filter { padding: 8px 12px; border: 1px solid var(--accent-color); border-radius: var(--radius-md); background: var(--card-bg); color: var(--primary-color); font-weight: 700; font-size: 15px; outline: none; box-shadow: 0 4px 12px rgba(0,0,0,0.03); transition: 0.3s; }
 
         #main-content {
@@ -377,6 +379,109 @@
         @keyframes slideUpKb { from { transform: translateY(100%); } to { transform: translateY(0); } }
         @keyframes bgFadeIn { from { opacity: 0; } to { opacity: 1; } }
 
+        .hidden-view { display: none !important; }
+
+        #pin-gate {
+            width: 100%;
+            height: 100vh;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px 20px;
+            padding-top: calc(24px + env(safe-area-inset-top, 0px));
+            padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+            background-color: transparent;
+        }
+        .pin-card {
+            width: 100%;
+            max-width: 380px;
+            background: var(--card-bg);
+            border: 1px solid var(--accent-color);
+            border-radius: var(--radius-lg);
+            padding: 32px 24px 26px;
+            box-shadow: var(--shadow-soft);
+            text-align: center;
+        }
+        .pin-icon {
+            width: 60px;
+            height: 60px;
+            margin: 0 auto 16px;
+            border-radius: 18px;
+            background: var(--primary-light);
+            color: var(--primary-color);
+            border: 1px solid var(--accent-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+        }
+        .pin-title {
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 6px;
+        }
+        .pin-subtitle {
+            font-size: 14px;
+            color: var(--text-light);
+            margin-bottom: 20px;
+        }
+        .pin-status-note {
+            margin-bottom: 14px;
+            padding: 12px 14px;
+            border-radius: var(--radius-md);
+            background: var(--primary-light);
+            color: var(--primary-color);
+            font-size: 13px;
+            font-weight: 600;
+            line-height: 1.5;
+        }
+        .pin-error-box {
+            margin-bottom: 14px;
+            padding: 12px 14px;
+            border-radius: var(--radius-md);
+            background: rgba(255, 91, 110, 0.1);
+            border: 1px solid rgba(255, 91, 110, 0.35);
+            color: var(--expense-color);
+            font-size: 13px;
+            font-weight: 600;
+            line-height: 1.5;
+            white-space: pre-line;
+            text-align: left;
+        }
+        .pin-input {
+            width: 100%;
+            padding: 16px;
+            border: 1px solid var(--accent-color);
+            border-radius: var(--radius-md);
+            background: var(--bg-color);
+            color: var(--text-main);
+            font-size: 22px;
+            font-weight: 700;
+            text-align: center;
+            letter-spacing: 0.35em;
+            outline: none;
+            transition: 0.2s;
+            margin-bottom: 14px;
+        }
+        .pin-input:focus {
+            border-color: var(--primary-color);
+            background: var(--card-bg);
+        }
+        .pin-input:disabled,
+        .pin-submit-btn:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+        .pin-hint {
+            margin-top: 16px;
+            font-size: 12px;
+            color: var(--text-light);
+            line-height: 1.5;
+        }
+
         @media (min-width: 768px) {
             body { background-color: #E6E8F0 !important; display: flex; align-items: center; justify-content: center; }
             [data-theme="dark"] body { background-color: #0A0A0F !important; }
@@ -387,11 +492,39 @@
     </style>
 </head>
 <body>
-    <div id="app-container">
+    <!-- PIN 驗證閘（未解鎖前隱藏主畫面，不載入亦不顯示任何記帳資料） -->
+    <div id="pin-gate">
+        <div class="pin-card">
+            <div class="pin-icon">🔐</div>
+            <h1 class="pin-title">Alvin's 記帳手帳</h1>
+            <p class="pin-subtitle">請輸入伺服器端驗證 PIN 碼以解鎖</p>
+
+            <div id="pin-status-note" class="pin-status-note hidden-view">正在驗證登入狀態...</div>
+            <div id="pin-error-box" class="pin-error-box hidden-view"></div>
+
+            <form id="pin-form">
+                <input
+                    type="password"
+                    id="pin-input"
+                    class="pin-input"
+                    inputmode="numeric"
+                    autocomplete="off"
+                    required
+                    placeholder="請輸入 PIN 碼"
+                >
+                <button type="submit" id="pin-submit-btn" class="primary-btn pin-submit-btn">解鎖手帳</button>
+            </form>
+
+            <p class="pin-hint">PIN 僅於伺服器端核對 • 連續錯 5 次將鎖定 30 分鐘</p>
+        </div>
+    </div>
+
+    <div id="app-container" class="hidden-view">
         <header>
             <h1 class="app-title">Alvin's 手帳</h1>
             <div class="header-controls">
                 <button id="theme-toggle" class="theme-btn" aria-label="切換深淺模式"></button>
+                <button id="lock-btn" class="lock-btn" type="button" title="鎖定手帳" aria-label="鎖定手帳"><i data-lucide="lock" style="width: 18px; height: 18px;"></i></button>
                 <input type="month" id="month-filter" class="month-filter" aria-label="選擇月份">
             </div>
         </header>
@@ -580,33 +713,255 @@
         // ▼▼▼ 換成你條 Google Apps Script Web App 網址 (/exec) ▼▼▼
         const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbzo6WPJjMcrjRZCFP1-eojvvyHtBMD-CDXdlcVhgawlOrNTd6AcJ-h3XSFHv_D_6zmj/exec';
 
-        async function apiGetMonth(year, month) {
-            const url = `${GAS_API_URL}?action=getMonth&year=${encodeURIComponent(year)}&month=${encodeURIComponent(month)}`;
-            const res = await fetch(url, { method: 'GET', redirect: 'follow' });
-            if (!res.ok) throw new Error('HTTP ' + res.status);
-            const data = await res.json();
-            if (data.status === 'error') throw new Error(data.message || '讀取失敗');
-            return data.records || [];
+        const AUTH_TOKEN_STORAGE_KEY = 'LEDGER_AUTH_TOKEN';
+        let authToken = '';
+        let pinLockCountdownTimer = null;
+
+        function getAuthToken() {
+            if (!authToken) {
+                try {
+                    authToken = sessionStorage.getItem(AUTH_TOKEN_STORAGE_KEY) || '';
+                } catch (_) {
+                    authToken = '';
+                }
+            }
+            return authToken;
         }
 
-        async function apiGetRange(startStr, endStr) {
-            const url = `${GAS_API_URL}?action=getRange&start=${encodeURIComponent(startStr)}&end=${encodeURIComponent(endStr)}`;
-            const res = await fetch(url, { method: 'GET', redirect: 'follow' });
-            if (!res.ok) throw new Error('HTTP ' + res.status);
-            const data = await res.json();
-            if (data.status === 'error') throw new Error(data.message || '讀取失敗');
-            return data.records || [];
+        function setAuthToken(token) {
+            authToken = token || '';
+            try {
+                if (authToken) {
+                    sessionStorage.setItem(AUTH_TOKEN_STORAGE_KEY, authToken);
+                } else {
+                    sessionStorage.removeItem(AUTH_TOKEN_STORAGE_KEY);
+                }
+            } catch (_) {}
         }
 
-        async function apiPost(action, payload) {
+        function isUnauthorizedResponse(res) {
+            return !!(res && (res.unauthorized === true || res.code === 401));
+        }
+
+        async function parseGasJsonResponse(res) {
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const text = await res.text();
+            try {
+                return JSON.parse(text);
+            } catch (e) {
+                throw new Error('後端未回傳有效 JSON（請檢查 GAS 部署版本及存取權限）');
+            }
+        }
+
+        // 所有登入、讀寫與刪除均統一使用 POST body，token 放於 body，不放於 URL
+        async function apiPost(action, payload = {}, options = {}) {
+            const bodyObj = { ...payload, action };
+            if (!options.skipAuth) {
+                bodyObj.token = getAuthToken();
+            }
             const res = await fetch(GAS_API_URL, {
                 method: 'POST',
                 redirect: 'follow',
                 headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                body: JSON.stringify({ ...payload, action })
+                body: JSON.stringify(bodyObj)
             });
-            if (!res.ok) throw new Error('HTTP ' + res.status);
-            return await res.json();
+            return await parseGasJsonResponse(res);
+        }
+
+        function clearPinLockTimer() {
+            if (pinLockCountdownTimer) {
+                clearInterval(pinLockCountdownTimer);
+                pinLockCountdownTimer = null;
+            }
+        }
+
+        function showPinError(msg, lockUntilMs) {
+            clearPinLockTimer();
+            const box = document.getElementById('pin-error-box');
+            const btn = document.getElementById('pin-submit-btn');
+            const input = document.getElementById('pin-input');
+
+            if (!msg) {
+                box.classList.add('hidden-view');
+                box.innerText = '';
+                btn.disabled = false;
+                input.disabled = false;
+                return;
+            }
+
+            box.classList.remove('hidden-view');
+
+            if (lockUntilMs && lockUntilMs > Date.now()) {
+                const updateCountdown = () => {
+                    const remainMs = lockUntilMs - Date.now();
+                    if (remainMs <= 0) {
+                        clearPinLockTimer();
+                        box.innerText = '鎖定時間已結束，請重新輸入 PIN 碼。';
+                        btn.disabled = false;
+                        input.disabled = false;
+                        input.focus();
+                        return;
+                    }
+                    const mins = Math.floor(remainMs / 60000);
+                    const secs = Math.floor((remainMs % 60000) / 1000);
+                    const timeStr = mins > 0 ? `${mins} 分 ${String(secs).padStart(2, '0')} 秒` : `${secs} 秒`;
+                    box.innerText = `🔒 ${msg}\n剩餘鎖定時間：${timeStr}`;
+                    btn.disabled = true;
+                    input.disabled = true;
+                };
+                updateCountdown();
+                pinLockCountdownTimer = setInterval(updateCountdown, 1000);
+            } else {
+                box.innerText = '⚠️ ' + msg;
+                btn.disabled = false;
+                input.disabled = false;
+            }
+        }
+
+        function setPinStatusNote(msg) {
+            const note = document.getElementById('pin-status-note');
+            if (!note) return;
+            if (msg) {
+                note.innerText = msg;
+                note.classList.remove('hidden-view');
+            } else {
+                note.classList.add('hidden-view');
+            }
+        }
+
+        function clearRecordCaches() {
+            try {
+                const keysToRemove = [];
+                for (let i = 0; i < localStorage.length; i++) {
+                    const k = localStorage.key(i);
+                    if (k && k.indexOf('cache_') === 0) {
+                        keysToRemove.push(k);
+                    }
+                }
+                keysToRemove.forEach(k => localStorage.removeItem(k));
+            } catch (_) {}
+        }
+
+        function wipeSensitiveUI() {
+            currentMonthRecords = [];
+            statsRecords = [];
+            clearRecordCaches();
+
+            const kb = document.getElementById('custom-keyboard');
+            if (kb) kb.classList.remove('active');
+            const modal = document.getElementById('confirm-modal');
+            if (modal) modal.style.display = 'none';
+            closeCategoryDetail();
+
+            const bal = document.getElementById('home-balance');
+            const inc = document.getElementById('home-income');
+            const exp = document.getElementById('home-expense');
+            const statsTot = document.getElementById('stats-filtered-total');
+            if (bal) bal.innerText = '$0';
+            if (inc) inc.innerText = '$0';
+            if (exp) exp.innerText = '$0';
+            if (statsTot) statsTot.innerText = '$0.00';
+
+            const recentList = document.getElementById('recent-records');
+            if (recentList) recentList.innerHTML = '';
+            const catSummary = document.getElementById('category-summary-container');
+            if (catSummary) catSummary.innerHTML = '';
+            const catDetail = document.getElementById('category-detail-list');
+            if (catDetail) catDetail.innerHTML = '';
+
+            if (barChart) {
+                barChart.data.labels = ['無記錄'];
+                barChart.data.datasets[0].data = [0];
+                barChart.update();
+            }
+        }
+
+        function showPinGate(errorMsg, lockUntilMs) {
+            setSyncing(false);
+            document.getElementById('app-container').classList.add('hidden-view');
+            document.getElementById('pin-gate').classList.remove('hidden-view');
+            setPinStatusNote('');
+            const input = document.getElementById('pin-input');
+            if (input) input.value = '';
+            showPinError(errorMsg || '', lockUntilMs || 0);
+            if (!lockUntilMs || lockUntilMs <= Date.now()) {
+                setTimeout(() => {
+                    if (input && !input.disabled) input.focus();
+                }, 50);
+            }
+        }
+
+        function showAppView() {
+            clearPinLockTimer();
+            setPinStatusNote('');
+            showPinError('', 0);
+            document.getElementById('pin-gate').classList.add('hidden-view');
+            document.getElementById('app-container').classList.remove('hidden-view');
+            if (!barChart) initChart();
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+            requestAnimationFrame(() => {
+                if (barChart) barChart.resize();
+            });
+        }
+
+        function handleUnauthorized(msg) {
+            setAuthToken('');
+            wipeSensitiveUI();
+            showPinGate(msg || '登入已逾時或未授權，請重新輸入 PIN 碼。');
+        }
+
+        function lockApp() {
+            const tok = getAuthToken();
+            setAuthToken('');
+            wipeSensitiveUI();
+            showPinGate('');
+            if (tok) {
+                apiPost('logout', { token: tok }, { skipAuth: true }).catch(() => {});
+            }
+        }
+
+        async function submitPin(e) {
+            e.preventDefault();
+            const input = document.getElementById('pin-input');
+            const btn = document.getElementById('pin-submit-btn');
+            const pinVal = (input.value || '').trim();
+            if (!pinVal) {
+                showPinError('請輸入 PIN 碼。');
+                return;
+            }
+
+            showPinError('', 0);
+            btn.disabled = true;
+            btn.innerText = '驗證中...';
+            input.disabled = true;
+
+            try {
+                const res = await apiPost('login', { pin: pinVal }, { skipAuth: true });
+                btn.disabled = false;
+                btn.innerText = '解鎖手帳';
+                input.disabled = false;
+                input.value = '';
+
+                if (!res || !res.success || !res.token) {
+                    const errMsg = (res && (res.error || res.message)) || '驗證失敗，請再試。';
+                    const lockUntil = res && res.locked && res.lockUntil ? Number(res.lockUntil) : 0;
+                    showPinError(errMsg, lockUntil);
+                    if (!lockUntil) input.focus();
+                    return;
+                }
+
+                setAuthToken(res.token);
+                setPinStatusNote('驗證成功，正在載入記帳資料...');
+                btn.disabled = true;
+                input.disabled = true;
+                const activeYm = document.getElementById('month-filter').value;
+                await loadMonthData(activeYm, { unlockOnSuccess: true });
+            } catch (err) {
+                btn.disabled = false;
+                btn.innerText = '解鎖手帳';
+                input.disabled = false;
+                showPinError('驗證連線失敗：' + (err && err.message ? err.message : String(err)));
+            }
         }
 
         function setSyncing(isSyncing) {
@@ -1021,7 +1376,11 @@
                     navItems.forEach(n => n.classList.remove('active'));
                     pageViews.forEach(p => p.classList.remove('active'));
                     if (!item.classList.contains('add-btn')) item.classList.add('active');
-                    document.getElementById(item.getAttribute('data-target')).classList.add('active');
+                    const targetId = item.getAttribute('data-target');
+                    document.getElementById(targetId).classList.add('active');
+                    if (targetId === 'view-charts' && barChart) {
+                        requestAnimationFrame(() => barChart.resize());
+                    }
                     const mainEl = document.getElementById('main-content');
                     if (mainEl) mainEl.scrollTop = 0;
                 });
@@ -1128,8 +1487,19 @@
                 closeCategoryDetail();
             });
 
-            initChart();
-            loadMonthData(defaultMonthStr);
+            document.getElementById('pin-form').addEventListener('submit', submitPin);
+            document.getElementById('lock-btn').addEventListener('click', lockApp);
+
+            // 未解鎖前不載入、不顯示任何記帳資料；若 sessionStorage 仍有 token 則先向伺服器驗證
+            const savedToken = getAuthToken();
+            if (savedToken) {
+                setPinStatusNote('正在恢復登入狀態...');
+                document.getElementById('pin-submit-btn').disabled = true;
+                document.getElementById('pin-input').disabled = true;
+                loadMonthData(defaultMonthStr, { unlockOnSuccess: true, isAutoRestore: true });
+            } else {
+                showPinGate('');
+            }
 
             document.getElementById('save-record-btn').addEventListener('click', async () => {
                 const finalAmount = document.getElementById('record-amount').value;
@@ -1183,6 +1553,11 @@
                     } catch(e) {}
                 }
 
+                if (!getAuthToken()) {
+                    handleUnauthorized('請先輸入 PIN 碼解鎖。');
+                    return;
+                }
+
                 saveBtn.innerText = "處理中...";
                 saveBtn.disabled = true;
 
@@ -1202,7 +1577,11 @@
 
                 try {
                     const result = await apiPost(action, payload);
-                    if (result.status === "success") {
+                    if (isUnauthorizedResponse(result)) {
+                        handleUnauthorized(result.error || result.message);
+                        return;
+                    }
+                    if (result && result.status === "success") {
                         showToast(editRowIndex ? "修改記錄成功！" : "新增記錄成功！", "success");
                         const prevYm = document.getElementById('month-filter').value;
                         resetForm();
@@ -1225,7 +1604,7 @@
                             loadMonthData(targetYm);
                         }
                     } else {
-                        showToast("操作失敗: " + (result.message || '未知錯誤'), "error");
+                        showToast("操作失敗: " + ((result && (result.message || result.error)) || '未知錯誤'), "error");
                     }
                 } catch (error) {
                     showToast("網絡錯誤：" + (error.message || error), "error");
@@ -1236,22 +1615,30 @@
             });
         });
 
-        async function loadMonthData(yearMonthStr) {
+        async function loadMonthData(yearMonthStr, options) {
+            const opts = options || {};
+            if (!getAuthToken()) {
+                handleUnauthorized('請先輸入 PIN 碼解鎖。');
+                return;
+            }
+
             const cacheKey = 'cache_' + yearMonthStr;
-            const cachedData = safeGetLocal(cacheKey, null);
             let hasCache = false;
 
-            if (cachedData) {
-                try {
-                    currentMonthRecords = JSON.parse(cachedData);
-                    statsRecords = [...currentMonthRecords];
-                    populateStatsPaymentFilter();
-                    updateDashboard();
-                    hasCache = true;
-                } catch(e) {}
-            } else {
-                document.getElementById('recent-records').innerHTML = 
-                    '<p class="hint-text" style="text-align:center; padding:20px; font-size:16px;">正在從雲端讀取資料...</p>';
+            if (!opts.unlockOnSuccess) {
+                const cachedData = safeGetLocal(cacheKey, null);
+                if (cachedData) {
+                    try {
+                        currentMonthRecords = JSON.parse(cachedData);
+                        statsRecords = [...currentMonthRecords];
+                        populateStatsPaymentFilter();
+                        updateDashboard();
+                        hasCache = true;
+                    } catch(e) {}
+                } else {
+                    document.getElementById('recent-records').innerHTML = 
+                        '<p class="hint-text" style="text-align:center; padding:20px; font-size:16px;">正在從雲端讀取資料...</p>';
+                }
             }
 
             if (GAS_API_URL.includes('換成你嘅部署ID')) {
@@ -1265,9 +1652,21 @@
             const month = parseInt(parts[1], 10);
 
             try {
-                const records = await apiGetMonth(year, month);
-                currentMonthRecords = records || [];
+                const res = await apiPost('getMonth', { year, month });
+                if (isUnauthorizedResponse(res)) {
+                    handleUnauthorized(opts.isAutoRestore ? '登入已逾時，請重新輸入 PIN 碼。' : (res.error || res.message));
+                    return;
+                }
+                if (!res || res.status !== 'success') {
+                    throw new Error((res && (res.error || res.message)) || '讀取失敗');
+                }
+
+                currentMonthRecords = res.records || [];
                 safeSetLocal(cacheKey, JSON.stringify(currentMonthRecords));
+
+                if (opts.unlockOnSuccess) {
+                    showAppView();
+                }
 
                 if (document.getElementById('month-filter').value === yearMonthStr) {
                     const startVal = document.getElementById('stats-start-date').value;
@@ -1282,11 +1681,17 @@
                     }
                 }
             } catch (err) {
-                if (!hasCache) {
+                const errMsg = (err && err.message) ? err.message : String(err);
+                if (opts.unlockOnSuccess) {
+                    document.getElementById('pin-submit-btn').disabled = false;
+                    document.getElementById('pin-input').disabled = false;
+                    setPinStatusNote('');
+                    showPinError('載入失敗：' + errMsg);
+                } else if (!hasCache) {
                     document.getElementById('recent-records').innerHTML = 
-                        '<p class="hint-text" style="text-align:center; color:var(--expense-color); padding:20px; font-size:16px;">讀取失敗：' + (err.message || err) + '<br>請確認 GAS 已重新部署新版本且權限為「所有人」</p>';
+                        '<p class="hint-text" style="text-align:center; color:var(--expense-color); padding:20px; font-size:16px;">讀取失敗：' + errMsg + '<br>請確認 GAS 已重新部署新版本且權限為「所有人」</p>';
                 } else {
-                    showToast('同步失敗：' + (err.message || err), 'error');
+                    showToast('同步失敗：' + errMsg, 'error');
                 }
             } finally {
                 setSyncing(false);
@@ -1315,12 +1720,24 @@
                 return;
             }
 
+            if (!getAuthToken()) {
+                handleUnauthorized('請先輸入 PIN 碼解鎖。');
+                return;
+            }
+
             document.getElementById('category-summary-container').innerHTML = 
                 '<span class="hint-text" style="text-align:center; display:block; font-size:15px;">正在載入跨月份區間資料...</span>';
 
             try {
-                const records = await apiGetRange(startStr, endStr);
-                statsRecords = records || [];
+                const res = await apiPost('getRange', { start: startStr, end: endStr });
+                if (isUnauthorizedResponse(res)) {
+                    handleUnauthorized(res.error || res.message);
+                    return;
+                }
+                if (!res || res.status !== 'success') {
+                    throw new Error((res && (res.error || res.message)) || '讀取失敗');
+                }
+                statsRecords = res.records || [];
                 populateStatsPaymentFilter();
                 updateStatsView();
             } catch (err) {
@@ -1633,11 +2050,19 @@
             const msg = '確定要刪除這筆記錄？\n\n日期：' + record.date + '\n類別：' + record.category + (record.paymentMethod ? '\n支付方式：' + record.paymentMethod : '') + '\n金額：$' + record.amount;
 
             showConfirmModal('確認刪除記錄', msg, async () => {
+                if (!getAuthToken()) {
+                    handleUnauthorized('請先輸入 PIN 碼解鎖。');
+                    return;
+                }
                 const wrapper = document.getElementById('wrapper-' + index);
                 if (wrapper) { wrapper.style.transition = 'opacity 0.25s'; wrapper.style.opacity = '0.35'; }
                 try {
                     const result = await apiPost('deleteRecord', { sheetName: record.sheetName, rowIndex: record.rowIndex });
-                    if (result.status === "success") {
+                    if (isUnauthorizedResponse(result)) {
+                        handleUnauthorized(result.error || result.message);
+                        return;
+                    }
+                    if (result && result.status === "success") {
                         showToast("記錄已成功刪除", "success");
                         const targetYm = document.getElementById('month-filter').value;
                         if (Array.isArray(result.records) && (!result.yearMonth || result.yearMonth === targetYm)) {
@@ -1658,7 +2083,7 @@
                             loadMonthData(targetYm);
                         }
                     } else {
-                        showToast("刪除失敗：" + (result.message || ''), "error");
+                        showToast("刪除失敗：" + ((result && (result.message || result.error)) || ''), "error");
                         if (wrapper) wrapper.style.opacity = '1';
                         resetSwipe(frontEl);
                     }
