@@ -31,7 +31,7 @@
       } catch (err) {}
     })();
   </script>
-  <script type="module" crossorigin src="./assets/index-B9hvN65H.js"></script>
+  <script type="module" crossorigin src="./assets/index-BnX2-7Xb.js"></script>
   <link rel="stylesheet" crossorigin href="./assets/index-CApHII9y.css">
 </head>
 <body>
@@ -79,7 +79,7 @@
         </div>
 
         <ul class="record-list" id="recent-records">
-          <p class="hint-text center-hint">請先登入以讀取帳目</p>
+          <p class="hint-text center-hint">載入中...</p>
         </ul>
       </section>
 
@@ -253,15 +253,15 @@
     </div>
   </div>
 
-  <!-- Google 登入 / 重新授權 Google Sheets 遮罩 -->
-  <div id="auth-overlay" class="auth-overlay">
+  <!-- Google 登入遮罩 -->
+  <div id="auth-overlay" class="auth-overlay hidden">
     <div class="auth-card">
       <img src="apple-touch-icon.png?v=1" alt="Alvin's 手帳" class="auth-icon">
       <h2 id="auth-title" class="auth-title">Alvin's 記帳手帳</h2>
-      <p id="auth-desc" class="auth-desc">使用 Google 帳號登入並授權讀寫記帳資料庫</p>
+      <p id="auth-desc" class="auth-desc">每部裝置只需登入 Google 帳號一次，之後打開即用</p>
       <p id="auth-error" class="auth-error" style="display: none;"></p>
       <button id="google-signin-btn" class="auth-primary-btn" type="button">使用 Google 登入</button>
-      <p class="auth-footnote">授權憑證只存於記憶體，關閉即失效</p>
+      <p class="auth-footnote">僅限授權帳號存取，之後會自動記住此裝置</p>
     </div>
   </div>
 
